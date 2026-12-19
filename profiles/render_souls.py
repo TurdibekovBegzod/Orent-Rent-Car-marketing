@@ -183,7 +183,10 @@ def main() -> None:
             continue
         target.write_text(text, encoding="utf-8")
         try:
-            os.chown(target, 10000, 10000)      # the hermes user inside the container
+            uid = int(os.environ.get("HUID") or next((line.split("=", 1)[1].strip() for line in
+                      (ROOT / ".env").read_text(encoding="utf-8").splitlines()
+                      if line.startswith("HERMES_UID=") and line.split("=", 1)[1].strip().isdigit()), 10000))
+            os.chown(target, uid, uid)          # the hermes user inside the container (HERMES_UID in .env)
         except (PermissionError, OSError):
             pass
         print(f"{profile}: written → {target.relative_to(ROOT)}")
