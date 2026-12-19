@@ -1,0 +1,83 @@
+{
+ "title": "@shahlo.alikhanova — AI kontent Reels'lari",
+ "short_name": "Shahlo Alikhanova AI Reels",
+ "source": "https://www.instagram.com/shahlo.alikhanova/",
+ "author": "Shahlo Alikhanova (AI ekspert, Shvetsiya)",
+ "duration": "",
+ "topics": [
+  "hooks",
+  "video-production",
+  "sales",
+  "storytelling"
+ ],
+ "format_name": "",
+ "description": "O'zbek tilidagi AI ekspert akkaunti (~146 ming obunachi): AI toollar, AI bilan real rasm/video yaratish jarayoni, shaxsiy va juftlik hikoyalari.",
+ "path": "shahlo-alikhanova-ai-kontent-reelslari",
+ "created": "2026-10-12 15:02",
+ "updated": "2026-10-12 15:02",
+ "version": 1,
+ "sections": {
+  "summary": "O'zbek tilidagi AI ekspert akkaunti (~146 ming obunachi): AI toollar, AI bilan real rasm/video yaratish jarayoni, shaxsiy va juftlik hikoyalari. Eng ko'p ko'rilgani shaxsiy yangilik (~254k), eng ko'p izoh olganlari — izohga raqam yozdiradigan lead CTA'li tool videolari (293-353 izoh).",
+  "rules": "- Jarayonni va natijani birga ko'rsat: ekranda tool ishlayapti, keyin tayyor natija to'liq ekranda\n- Studiya emas, real joy (qishloq, ko'cha, ish joyi)\n- Lead uchun izohga kalit so'z/raqam yozdir va nima yuborilishini aniq ayt\n- Shaxsiy hayotiy yangilik toollardan ko'ra ko'proq qamrov beradi",
+  "examples": "Konferensiya taklifi haqida 2.5 daqiqalik bitta kadrli hikoya (~254k); 'Bu oy qaysi AI'ni ishlatamiz' — juftlik dialogi, tool logotiplari, 'izohga 52' CTA (293 izoh); 'Claude Skill bilan real rasm' — ekranda Claude + Higgsfield, 'izohga 51' CTA (353 izoh); xalqaro seminar — 47 sahna 42 s da, rap musiqa.",
+  "notes": "CEO AI uchun: AI avtomatlashtirish jarayonini ekranda ko'rsatib, natija bilan yakunlash; 'Qiziq bo'lsa + yozing' o'rniga aniq va'dali kalit so'z CTA ('izohga HISOBOT yozing — namunani yuboramiz'); tool logotiplari ekranga."
+ },
+ "techniques": [
+  {
+   "part": "hook",
+   "name": "Savol yoki yangilik bilan birinchi gap",
+   "how": "Birinchi gapda tomoshabin o'zi so'ramoqchi bo'lgan savolni ber ('Nimaga oddiy prompt bersam ham realistik chiqyapti?') yoki shaxsiy yangilikni ayt; ekranda shu savol katta 2 qatorli yozuvda.",
+   "when": "Tool, usul yoki yangilik haqidagi video",
+   "example": "0:00 — savol ekranda va ovozda"
+  },
+  {
+   "part": "cta",
+   "name": "Izohga kalit so'z yoki raqam — aniq va'da bilan",
+   "how": "'Izohga [so'z/raqam] yozing — [havola / shablon / ro'yxat] ni yuboraman' deb ham ovozda, ham ekranda va captionda ayt; keyin Direct'da yubor.",
+   "when": "Lead yig'ish, foydali material berish mumkin bo'lganda",
+   "example": "oxirgi 5 s — CTA subtitr bilan"
+  },
+  {
+   "part": "on_screen_text",
+   "name": "Tool nomi aytilganda logotipi ekranga",
+   "how": "Har tool tilga olinganda uning logotipi va nomi 1-2 s kadr ustida chiqadi; tomoshabin qaysi tool ekanini darhol ko'radi.",
+   "when": "Bir nechta tool yoki servis haqida gapirilganda",
+   "example": ""
+  },
+  {
+   "part": "structure",
+   "name": "Jarayon + natija",
+   "how": "Gapirayotgan odam kadri ustida ekran yozuvi (tool ishlayapti), keyin natija (rasm/video) to'liq ekranda 1.5-2 s, so'ng yana odam.",
+   "when": "AI yoki avtomatlashtirish natijasini ko'rsatishda",
+   "example": ""
+  },
+  {
+   "part": "storytelling",
+   "name": "Ikki kishi suhbati",
+   "how": "Biri savol beradi, ikkinchisi javob beradi; tabiiy dialog monologdan jonliroq va ishonarliroq.",
+   "when": "Maslahat yoki ro'yxat beruvchi video",
+   "example": ""
+  },
+  {
+   "part": "production",
+   "name": "Real, 'uyda' joy",
+   "how": "Studiya o'rniga real joy (qishloq hovlisi, ko'cha, ish joyi) — kontrast va ishonch beradi; mikrofon kiyimga taqilgan.",
+   "when": "Kameraga gapiriladigan video",
+   "example": ""
+  },
+  {
+   "part": "editing",
+   "name": "Tadbir montaji: 0.5-1 s kesishlar",
+   "how": "Joyga kirish, zinapoya, sahna, brendli kiyim detallari — juda qisqa kesishlar, ritmik musiqa ostida; dron yoki yuqoridan kadr bilan boshlash.",
+   "when": "Tadbir, sayohat, 'biz qayerga keldik' videosi",
+   "example": ""
+  },
+  {
+   "part": "voice",
+   "name": "Baland, ravon, savol ohangida boshlash",
+   "how": "Ovoz baland va do'stona, birinchi gap savol intonatsiyasida; musiqasiz — gap aniq eshitiladi.",
+   "when": "Ta'lim va maslahat videolari",
+   "example": ""
+  }
+ ]
+}

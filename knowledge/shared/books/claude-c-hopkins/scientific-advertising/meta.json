@@ -1,0 +1,28 @@
+{
+ "title": "Scientific Advertising",
+ "short_name": "Scientific Advertising",
+ "author": "Claude C. Hopkins",
+ "year": "1923",
+ "summary": "Claude Hopkins's 1923 classic (this PDF: the text produced by Carl Galletti, ScientificAdvertising.com) arguing that advertising is salesmanship in print and can be run as a science: every method is proved by keyed, traced returns and judged by cost per customer. It teaches headlines that pick out the people you can interest, offering service instead of asking for the sale, specific claims instead of superlatives, telling the full story, using psychology (curiosity, price, names, limited offers, pay-after-trial), pictures only when they sell, samples given to interested people, test campaigns in a few towns before spending nationally, strategy (names, price, competition, substitution, distribution), a consistent personal voice, positive rather than negative appeals, and tested letters that get prompt action.",
+ "path": "claude-c-hopkins/scientific-advertising",
+ "language": "English",
+ "sha256": "94211e766522b503fb33a27596b7c7bc8e0b41aa61dd23afc16bdf2f2e0130e4",
+ "source_name": "Scientific Advertising.pdf",
+ "chapters": 21,
+ "images": 0,
+ "ingested_at": "2026-10-15 19:20",
+ "model": "Claude (read and written by hand, no API; replaces the earlier Gemini notes)",
+ "gemini_tokens": 0,
+ "description": "Test-based advertising: keyed returns, headlines that pick the audience, specific claims, samples, test campaigns.",
+ "topics": [
+  "hooks",
+  "storytelling",
+  "copywriting",
+  "offers",
+  "sales",
+  "psychology",
+  "content-strategy",
+  "branding",
+  "testing"
+ ]
+}

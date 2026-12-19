@@ -1,0 +1,19 @@
+name: copywriter
+version: 1.2.0
+description: copywriter agentining toollari — plugins/shared dan — content (matnlar, reja va ssenariylar bazasi, content-maker bilan bitta baza), documents (Word, PDF, Excel o'qish va yaratish), library (kitoblar va o'rganilgan usullar). Tadqiqot toollari yo'q — raqobatchilar, izohlar va raqamlar analitik'ning eslatmalaridan.
+author: Marketolog
+provides_tools:
+  - business_stats
+  - team_post
+  - content_plan_save
+  - content_script_save
+  - content_note_save
+  - content_find
+  - document_read
+  - document_create
+  - spreadsheet_create
+  - content_export
+  - book_ingest
+  - lesson_save
+  - lesson_find
+  - book_delete

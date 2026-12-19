@@ -1,0 +1,21 @@
+name: content_maker
+version: 2.8.0
+description: content-maker agentining ijro toollari, hammasi plugins/shared dan (akkaunt, raqobatchi va trend tahlili — analitik'da) — video (qisqa video — kadrlar + transkript; uzun video — Gemini xaritasi va yaqinlashish), library (kitoblar va darsliklar), content (content plan va ssenariylar bazasi), documents (Word, PDF, Excel)
+author: Marketolog
+provides_tools:
+  - business_stats
+  - team_post
+  - video_watch
+  - video_study
+  - book_ingest
+  - lesson_save
+  - lesson_find
+  - book_delete
+  - content_plan_save
+  - content_script_save
+  - content_note_save
+  - content_find
+  - document_read
+  - document_create
+  - spreadsheet_create
+  - content_export

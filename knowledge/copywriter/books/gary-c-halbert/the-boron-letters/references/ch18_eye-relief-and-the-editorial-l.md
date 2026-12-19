@@ -1,0 +1,9 @@
+# Chapter 18. Eye Relief and the Editorial Look
+
+_The Boron Letters — Gary C. Halbert. Source tag: [Boron Letters, ch. N]. The "Use in content" items are our ideas, not the book's._
+
+- **Key ideas:** Long sentences and paragraphs, narrow margins, small type and no white space make people stop reading. The page should be "a feast for the eyes": wide margins, white space, a double space between paragraphs, short words, sentences and paragraphs. The most important secret (it can raise readership up to 500%): the layout should catch attention but the reader should not "notice" the layout. Editorial matter is read five times more than ads — make an ad look editorial, specifically an "interesting news" item, like a reporter's rave review that ends with how to buy. Study editorial layouts to learn ad layouts. A direct-mail letter should look like that reporter's personal letter to a friend (ch. 18).
+- **Formulas and frameworks:** The rule: "You can do a better selling job when at first it does not appear you are attempting to do a sales job." (ch. 18)
+- **Examples:** The family coat-of-arms research letter: one page, 361 words, brought 7,156,000 cash-with-order customers. Then a 70-product four-colour catalog didn't even cover its postage; a 3-product brochure barely broke even; a personal letter + a photo of the best-selling product ("Dear Mr. Noble, I thought you might like to see what the Noble coat-of-arms looks like in full color...") made $40 million (ch. 18).
+- **Quotes:** "The Layout Of Your Advertisement Should Catch The Attention Of Your Reader... But... Not In A Way That Causes Him To 'Notice' The Layout!" (ch. 18)
+- **Use in content:** Build creatives as ordinary posts, news or reviews rather than "ads" (native format); test one product + a personal message instead of a catalog; write Telegram posts in short paragraphs with blank lines (ch. 18).

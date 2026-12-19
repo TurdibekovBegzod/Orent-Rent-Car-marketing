@@ -1,0 +1,53 @@
+"""copywriter plugin — the copywriter's tools. No code of its own yet: everything comes from plugins/shared/
+(one source for every worker — the same content database and library format), joined in by plugins/deploy.sh.
+Copywriter-only tools go into this folder.
+
+content/       content_plan_save / content_script_save / content_note_save / content_find (texts, plans and scripts database)
+documents/     document_read / document_create / spreadsheet_create / content_export (read and make Word, PDF, Excel, PowerPoint)
+library/       book_ingest / lesson_save / lesson_find / book_delete (books and learned techniques)
+No research tools: competitors' ads and content, comments and numbers come from the analitik's notes.
+"""
+
+from .content import schemas as content_schemas, tools as content_tools
+from .business import schemas as business_schemas, tools as business_tools
+from .documents import schemas as document_schemas, tools as document_tools
+from .library import books, lessons, schemas as library_schemas
+
+from .common import context_limit, progress, start, team_chat, textfix, uz_ui
+
+
+def register(ctx):
+    ctx.register_tool(name="business_stats", toolset="business", schema=business_schemas.BUSINESS_STATS,
+                      handler=business_tools.business_stats)   # the client's CRM numbers, read-only
+    uz_ui.apply()   # "(Recommended)" → "(Tavsiya)", lone photo → Uzbek caption
+    ctx.register_hook("transform_llm_output", textfix.transform_llm_output)   # repairs slipped Cyrillic words
+    ctx.register_hook("post_api_request", context_limit.post_api_request)   # context tokens per chat session
+    ctx.register_hook("pre_gateway_dispatch", start.pre_gateway_dispatch)   # /start → greeting + new chat
+    ctx.register_hook("pre_gateway_dispatch", context_limit.pre_gateway_dispatch)   # limit reached → /new
+    ctx.register_tool(name="team_post", toolset="team",   # talk in the team group (Kanban)
+                      schema=team_chat.TEAM_POST, handler=team_chat.team_post)
+    ctx.register_hook("pre_tool_call", progress.pre_tool_call)   # live progress lines for the user's chat (Kanban)
+    ctx.register_tool(name="content_plan_save", toolset="content",
+                      schema=content_schemas.CONTENT_PLAN_SAVE, handler=content_tools.content_plan_save)
+    ctx.register_tool(name="content_script_save", toolset="content",
+                      schema=content_schemas.CONTENT_SCRIPT_SAVE, handler=content_tools.content_script_save)
+    ctx.register_tool(name="content_note_save", toolset="content",
+                      schema=content_schemas.CONTENT_NOTE_SAVE, handler=content_tools.content_note_save)
+    ctx.register_tool(name="content_find", toolset="content",
+                      schema=content_schemas.CONTENT_FIND, handler=content_tools.content_find)
+    ctx.register_tool(name="document_create", toolset="documents",
+                      schema=document_schemas.DOCUMENT_CREATE, handler=document_tools.document_create)
+    ctx.register_tool(name="spreadsheet_create", toolset="documents",
+                      schema=document_schemas.SPREADSHEET_CREATE, handler=document_tools.spreadsheet_create)
+    ctx.register_tool(name="document_read", toolset="documents",
+                      schema=document_schemas.DOCUMENT_READ, handler=document_tools.document_read)
+    ctx.register_tool(name="content_export", toolset="documents",
+                      schema=document_schemas.CONTENT_EXPORT, handler=document_tools.content_export)
+    ctx.register_tool(name="book_ingest", toolset="library",
+                      schema=library_schemas.BOOK_INGEST, handler=books.book_ingest)
+    ctx.register_tool(name="lesson_save", toolset="library",
+                      schema=library_schemas.LESSON_SAVE, handler=lessons.lesson_save)
+    ctx.register_tool(name="lesson_find", toolset="library",
+                      schema=library_schemas.LESSON_FIND, handler=lessons.lesson_find)
+    ctx.register_tool(name="book_delete", toolset="library",
+                      schema=library_schemas.BOOK_DELETE, handler=books.book_delete)

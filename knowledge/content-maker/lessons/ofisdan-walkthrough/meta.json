@@ -1,0 +1,84 @@
+{
+ "title": "Ofisdan walkthrough",
+ "short_name": "Ofis walkthrough",
+ "source": "https://www.instagram.com/p/DeKMBiws1we/",
+ "author": "otabekfatkhullaev",
+ "duration": "38 soniya",
+ "topics": [
+  "storytelling",
+  "video-production",
+  "content-strategy"
+ ],
+ "format_name": "Ofisdan walkthrough",
+ "description": "Asosiy qahramon kameraga o'zi gapirib, real loyiha yoki obyekt bilan tanishtiradi.",
+ "path": "ofisdan-walkthrough",
+ "created": "2026-10-12 13:36",
+ "updated": "2026-10-12 13:53",
+ "version": 2,
+ "sections": {
+  "summary": "Asosiy qahramon kameraga o'zi gapirib, real loyiha yoki obyekt bilan tanishtiradi. Selfi kadridan joyning o'ziga o'tib, obyekt, jarayon va reja/render kadrlarini navbat bilan ko'rsatadi. Ovozli izoh kadrlarni bir-biriga bog'laydi, qisqa subtitrlar esa ko'rilayotgan narsani tushuntiradi. Yakunda keyingi qadamni aytib, captionda izohga belgi yozishni so'raydi.",
+  "rules": "- Birinchi soniyalarda odam yuzini va qayerda/nima loyiha ekanini ko'rsat.\n- Gapirayotgan kadrdan real obyekt yoki ish jarayoni kadrlariga o't; joyni ko'z bilan ko'rish mumkin bo'lsin.\n- Tushunishni osonlashtirish uchun real ish kadrlarini reja, xarita yoki ekrandagi vizual bilan aralashtir.\n- Har bir kadrda bitta aniq fikrni ayt; subtitrni qisqa va kadrlarga mos qil.\n- Tabiiy, joydagi ovozni saqla; sun'iy reklama ohangidan qoch.\n- Yakunda keyingi ish yoki natija qachon ko'rsatilishini ayt; captionda izoh yozishga undovchi CTA qo'sh.\n- Mijoz va natija haqidagi da'volarni faqat tasdiqlangan fakt bilan ber.",
+  "steps": "0:00–0:04 — Selfi kadrida mutaxassis salomlashadi va joy/l loyiha haqida aytadi.\n0:04–0:12 — Kamera obyekt yoki jarayonni ko'rsatadi; ovozli izoh va qisqa subtitrlar davom etadi.\n0:12–0:21 — Jarayon tafsilotlari hamda reja/xarita/render kadrlarini navbatma-navbat ko'rsat.\n0:21–0:34 — Ekran yoki vizual reja ustida walkthrough-izoh: qayerda nima bo'lishi yoki jarayon qanday borishi.\n0:34–0:38 — Keyingi qadamni aytib yakunla; CTA captionga joylashtirilishi mumkin.",
+  "examples": "Manba videoda asoschi avval kameraga gapiradi, keyin parrandachilik fabrikasi va ishlab chiqarish kadrlarini, so'ngra fabrika rejasi/renderini ko'rsatadi. Ovozli izoh va subtitrlar bilan obyekt bo'ylab tanishtiradi; captionda izohga “+” yozishni so'raydi.",
+  "format_template": "Davomiyligi: 30–45 soniya.\n1) 0–3 s — mutaxassis/asoschi selfi kadrida: “[Joy/loyiha]damiz — [tomoshabinga tegishli aniq natija yoki vazifa]ni ko'rsataman.”\n2) 3–10 s — joyga kirish yoki ish jarayoni; kamera yurib boradi, gapiruvchi kadr ortidan izohlaydi.\n3) 10–20 s — 2–4 ta real detal yoki jarayonni ko'rsat; har kadrga qisqa subtitr.\n4) 20–32 s — reja, xarita, dashboard yoki ekran tasviriga o'tib, ko'rilgan narsani qanday ishlashini tushuntir.\n5) 32–40 s — natija/ keyingi bosqichni ayt; agar raqam bo'lsa, faqat tekshirilganini ishlat.\n6) Yakun — “Shu walkthrough/yechim qiziq bo'lsa, izohga + yozing” kabi CTA (yoki captionda).\nKadrlar: selfi talking-head → joyning keng plani → yaqin detallar/jarayon → reja yoki dashboardga o'tish → yakuniy umumiy plan.\nOvoz va montaj: tabiiy joy ovozi va gapiruvchining ovozi; musiqasiz ham ishlaydi. Qisqa, tushunarli subtitrlar; sahnalar o'rtacha 2–4 soniya, lekin muhim ko'rsatishda kadrni ushlab tur.\nMoslash: “ofis” shart emas — ishlab chiqarish, mijoz jarayoni, ombor yoki AI dashboard walkthrough'i bo'lishi mumkin. CEO AI uchun ekranda real AI avtomatlashtirish jarayoni yoki dashboardni ko'rsat; xodimlarni almashtirish emas, takroriy ishni kamaytirish foydasini ayt.",
+  "notes": "CEO AI uchun ofisda yoki mijoz joyida asoschi/mutaxassis kameraga chiqsin. Real ish jarayonini, AI agent/Assistant ishlayotgan ekranni va dashboardni ko'rsatib, muammodan yechimga o'tsin. Mijoz ismi, natija va raqamlar faqat tasdiqlangan bo'lsin; mijoz bilan Collab post taklif qil."
+ },
+ "techniques": [
+  {
+   "part": "hook",
+   "name": "Yuz + joyni darhol ko'rsatish",
+   "how": "Birinchi soniyalarda mutaxassis/asoschi kameraga qarab, qayerda ekanini va nimani ko'rsatishini aytadi.",
+   "when": "Real loyiha, obyekt yoki jarayonni tanishtiruvchi videoda.",
+   "example": "0:00–0:04"
+  },
+  {
+   "part": "structure",
+   "name": "Joydan tafsilotga, so'ng rejaga",
+   "how": "Selfi kirish → obyekt/jarayon → 2–4 ta detal → reja/xarita/render yoki dashboard → natija yoki keyingi qadam.",
+   "when": "Walkthrough va jarayonni ko'rsatadigan 30–45 soniyali videoda.",
+   "example": "0:00–0:38"
+  },
+  {
+   "part": "shots",
+   "name": "Selfi kadrdan real jarayonga o'tish",
+   "how": "Gapirayotgan odamni ko'rsatib boshlang; keyin joyning keng plani, yaqin detallar va jarayon kadrlarini oling; yakunda umumiy planga qayting.",
+   "when": "Joy, mahsulot yoki ish jarayoni ko'z bilan ko'rinadigan keysda.",
+   "example": "0:00–0:12; yakun 0:34–0:38"
+  },
+  {
+   "part": "editing",
+   "name": "Real kadr va reja vizualini navbatlash",
+   "how": "Obyekt/jarayon lavhalarini reja, xarita, render yoki dashboard bilan aralashtiring; odatda sahnalarni 2–4 soniya tuting, muhim ko'rsatishda kadrni uzaytiring.",
+   "when": "Jarayonni tushuntirish yoki real joyni reja bilan bog'lash kerak bo'lganda.",
+   "example": "0:12–0:32"
+  },
+  {
+   "part": "on_screen_text",
+   "name": "Kadrga mos qisqa subtitr",
+   "how": "Har kadrda bitta fikr qoldiring; subtitrni qisqa qilib, ayni paytda ko'rsatilayotgan detalga moslang.",
+   "when": "Ovozsiz ko'rayotgan tomoshabin ham walkthrough mazmunini tushunishi uchun.",
+   "example": "0:04–0:32"
+  },
+  {
+   "part": "sound",
+   "name": "Tabiiy joy ovozini saqlash",
+   "how": "Gapiruvchining ovozi va joydagi tabiiy tovushlarni ishlating; sun'iy reklama ohangidan qoching. Musiqa shart emas.",
+   "when": "Haqiqiy joy yoki ish jarayonini ishonchli ko'rsatishda.",
+   "example": "Video davomida"
+  },
+  {
+   "part": "cta",
+   "name": "Keyingi qadam + izohga belgi",
+   "how": "Videoda natija yoki keyingi bosqichni ayting; captionda qiziqqanlardan izohga “+” yozishni so'rang.",
+   "when": "Walkthroughdan lead yoki qiziqish yig'ishda.",
+   "example": "0:34–0:38; CTA captionda"
+  },
+  {
+   "part": "production",
+   "name": "Haqiqiy ekran va tasdiqlangan da'vo",
+   "how": "CEO AI moslashuvida real AI jarayoni yoki dashboardni suratga oling; mijoz, natija va raqamlarni faqat tasdiqlangan holatda ayting.",
+   "when": "AI yechimi yoki mijoz jarayonini namoyish etishda.",
+   "example": "Moslash bo'yicha izohlar"
+  }
+ ]
+}

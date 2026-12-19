@@ -1,0 +1,23 @@
+name: analitik
+version: 1.0.0
+description: analitik agentining toollari, hammasi plugins/shared dan, bo'limlar bo'yicha — shaxsiy akkaunt (instagram_insights — rasmiy Instagram API, bepul), raqobatchilar (instagram_profile/posts/reels — Apify; meta_ads — Meta Ad Library), target tarixi (ads_report — o'z reklama kabineti, faqat o'qish), trendlar va video (youtube_channel/search, video_watch, video_study), umumiy baza (content_find, content_note_save, content_plan_save — faqat natijalar), hisobotlar (document_read, document_create, spreadsheet_create).
+author: Marketolog
+provides_tools:
+  - business_stats
+  - team_post
+  - instagram_insights
+  - instagram_profile
+  - instagram_posts
+  - instagram_reels
+  - youtube_channel
+  - youtube_search
+  - meta_ads
+  - ads_report
+  - video_watch
+  - video_study
+  - content_find
+  - content_note_save
+  - content_plan_save
+  - document_read
+  - document_create
+  - spreadsheet_create

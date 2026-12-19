@@ -1,0 +1,21 @@
+name: designer
+version: 1.0.0
+description: designer agentining toollari — design (AI rasm ustiga aniq matn, plashka, logo; format testlari; karusel kesish — Pillow), plugins/shared dan content (umumiy baza — matnlar, brand_kit va design_log eslatmalari), documents (document_read; document_create — Word/PDF brif, brend kit, hisobot; spreadsheet_create — Excel), library (dizayn kitoblari), social_media (Instagram — referens postlar). Rasmning o'zi Hermes'ning image_generate tooli bilan yasaladi.
+author: Marketolog
+provides_tools:
+  - team_post
+  - design_text_layer
+  - design_check
+  - design_carousel_slice
+  - content_plan_save
+  - content_script_save
+  - content_note_save
+  - content_find
+  - document_read
+  - document_create
+  - spreadsheet_create
+  - book_ingest
+  - lesson_find
+  - book_delete
+  - instagram_profile
+  - instagram_posts

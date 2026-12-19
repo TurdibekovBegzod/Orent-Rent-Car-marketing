@@ -1,0 +1,30 @@
+{
+ "title": "The Boron Letters",
+ "short_name": "Boron Letters",
+ "author": "Gary C. Halbert",
+ "year": "1984",
+ "summary": "Twenty-five letters Gary Halbert wrote to his son Bond from the Boron prison camp in 1984, teaching direct marketing by mail: find a \"starving crowd\" first, watch what people buy rather than what they say, choose lists by recency, frequency and unit of sale, and customize the message to the group and the name. The practical sales-letter craft: a personal-looking \"A-pile\" envelope, a relevant attention-grabber, AIDA, benefits pictured through the senses, a step-by-step close, the proposition and its reason why (\"you are special\"), the editorial look, eye relief, believability through precise details, and a small-test-to-roll-out business model. The copywriter's discipline: copy great ads by hand, read copy aloud, keep a swipe file. Some letters are life lessons on health, discipline and prison life (HALT, \"get it moving\").",
+ "path": "gary-c-halbert/the-boron-letters",
+ "language": "English",
+ "sha256": "32ffa4ac6a4782e62093d1a8e220cd9a26e98bd3f60d3c5bf5a8d60e91b926c9",
+ "source_name": "source.md",
+ "source_url": "https://morgancrozier.com/boron-letters/",
+ "chapters": 25,
+ "images": 0,
+ "ingested_at": "2026-10-15 18:45",
+ "model": "Claude (read and written by hand, no API)",
+ "gemini_tokens": 0,
+ "description": "Direct-response sales letters: picking the market, the A-pile, AIDA, the offer and its reason, closing, believability.",
+ "topics": [
+  "hooks",
+  "storytelling",
+  "copywriting",
+  "offers",
+  "sales",
+  "psychology",
+  "content-strategy",
+  "branding",
+  "testing",
+  "other"
+ ]
+}

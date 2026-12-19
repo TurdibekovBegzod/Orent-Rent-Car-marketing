@@ -1,0 +1,91 @@
+# Marketolog — notes for Claude
+
+Marketolog is a marketing team of six Hermes Agent profiles (image `nousresearch/hermes-agent:v0.21.6`, container
+`marketolog-hermes`): **marketolog** (Hermes id `default`, the team lead, the team's Telegram bot, delegates through
+Kanban), **analitik** (analysis in sections, one skill each — the own Instagram account, competitors' content and ads,
+the target history, trends, the weekly report; only the needed part, for the one who needs it; saves notes the others
+read), **content-maker** (plans, video scripts, AI video prompts, video lessons), **copywriter** (content and sales copy,
+customer psychology) and **designer** (static visuals built in code — colours, gradients, the client's photos, exact
+text, logo and checks from its own Pillow tools; no image generator) and **targetolog** (the client's own Meta ad account: results
+and stop / keep / scale decisions, boosts of own posts prepared PAUSED). Talk to the user in Uzbek (Latin script) unless they
+write in another language.
+
+Owner's decisions (2026-10-20): **every profile runs on the Claude subscription** (`anthropic`, `claude-sonnet-5-5`,
+`CLAUDE_CODE_OAUTH_TOKEN` in `data/.env`; `apply-env.sh` gives each worker only the keys it needs — `NEEDS`); **no image
+generator** (the designer works with colours, type, the logo and the client's photos and says so when an AI picture is
+asked, giving a prompt); **no Gemini anywhere** (no key, no code — `book_ingest` and the Gemini audio/video analysis were
+removed; `video_study` is Gemini-free); **YouTube videos are never watched** (`video_watch` / `video_study` refuse YouTube;
+Instagram, TikTok and files are watched; YouTube search/numbers stay); voice (STT and TTS) is ElevenLabs.
+
+## Fresh install on a new server
+Follow README "Yangi serverga o'rnatish": `.env` and `data/.env` from the examples (ask the user for the keys —
+never invent or echo them), optional `cp -r client.example data/client`, `docker compose up -d`, `sh install.sh`.
+`install.sh` rebuilds everything except data: profiles, per-platform toolsets, bundled-skill keep lists, skill
+folders, plugins, STT/TTS, Kanban, SOULs, yt-dlp, the pinned document libraries and the pinned
+Google Fonts (`data/fonts/`). Afterwards check
+`data/logs/agent.log` for `telegram connected` and `marketolog live status started`. One Telegram bot cannot run on
+two servers at once — the old server must be stopped first. Moving a running system *with* its data is
+`hermes backup` → `hermes import <zip>` instead (the zip holds keys — never commit it); the libraries in `knowledge/`
+come with git (not in the zip). The repo is private: a new server clones it over
+SSH with its own deploy key (GitHub → Settings → Deploy keys).
+
+## Layout
+- `skills/<profile>/` and `skills/shared/` — mounted read-only at `/opt/marketolog/skills`; each profile lists only
+  its own folder (+ shared) in `skills.external_dirs`. Edits are live, no restart.
+- `plugins/<profile>/<plugin>/` + `plugins/shared/` — assembled by `sh plugins/deploy.sh [profile]` into the
+  profiles' `plugins/` folders; then `docker restart marketolog-hermes`.
+- `profiles/<profile>/SOUL.md` are **templates** (`{{CLIENT_*}}`); the live SOULs are built by
+  `python3 profiles/render_souls.py` from them + `data/client/` (the default client, git-ignored). Edit the template,
+  then render — never edit `data/.../SOUL.md` directly. The client's name and Instagram account come from `data/.env`
+  (`COMPANY_NAME`, `INSTAGRAM_USERNAME`; `client.json` is the fallback).
+- `data/.env` is the single place for keys and client settings. After any change run `sh apply-env.sh`: it copies the
+  keys into the worker profiles' `.env` (Hermes reads model/search/voice keys per profile; Telegram, `API_SERVER_KEY`,
+  `INSTAGRAM_*`, `META_*`, `COMPANY_NAME`, `TIMEZONE` stay only in `data/.env`), wires each agent's own bot, renders
+  the SOULs, restarts and waits for `telegram connected` (one retry if the Telegram plugin failed to load on a busy
+  server; `plugins.load_timeout_seconds` is 60 for that reason), then for every agent bot.
+- Every agent has its own Telegram bot: `TELEGRAM_<AGENT>_BOT_TOKEN` in `data/.env` → that profile's
+  `TELEGRAM_BOT_TOKEN`, the only name Hermes reads (Marketolog's line in `data/.env` is written by the script — edit
+  `TELEGRAM_MARKETOLOG_BOT_TOKEN`). In its own bot an agent does only its own work (SOUL "Your own Telegram bot", narrow
+  `platform_toolsets.telegram`); multi-agent jobs go through the Marketolog bot and Kanban. The team group
+  (`TELEGRAM_TEAM_GROUP`) shows every Kanban job as a conversation: the workers talk there with `team_post`
+  (`common/team_chat.py`, Kanban only), and `team_room.py` (code, no LLM) adds who got what, questions, results, files.
+- Hermes freezes a Telegram chat's system prompt at its first message and never rotates chats by itself: a SOUL change
+  reaches a live chat only after `/new` — `context_limit.py` renews a chat older than its SOUL.md on the next message
+  (not while a Kanban job of that chat runs). Test SOUL changes with fresh one-shot sessions. `CHAT_CONTEXT_LIMIT`
+  makes every bot stop at the limit and ask for `/new`.
+- `locales/uz.yaml` — Uzbek wording of Hermes' chat-facing system messages (`display.language: uz` on every profile;
+  `apply-env.sh` copies it into each profile home). Never translate agent-facing keys (`gateway.kanban.wake.*`).
+- The analitik's sections are skills in `skills/analitik/<section>/`; a new section = a new skill + a row in its SOUL's
+  "Your sections" table + a line in Marketolog's "the analitik's sections" list. It reads the ad account only through
+  `ads_report` (toolset `ads_read`); pausing and boosts stay with the targetolog.
+- `knowledge/<profile>/` and `knowledge/shared/` — the book and video-lesson libraries, outside `data/`, in git
+  (`inbox/` is git-ignored), mounted read-write at `/opt/marketolog/knowledge`. Only the library tools write there (Hermes file tools are limited
+  to `/opt/data`). A book's notes are in the book's own language with English labels (`books._write_book`); add a book
+  by hand with those writers inside the container (there is no book_ingest any more).
+- Hermes CLI: `docker exec -u hermes -e HOME=/opt/data marketolog-hermes hermes [-p <profile>] ...`. Files written
+  from the host into `data/` need the container user's owner (`HERMES_UID` in `.env`, here 1000 = ubuntu — nothing to do).
+
+## Rules
+- Books are kept only as notes (`BOOK.md`, chapter files, `meta.json`) — the originals (PDF, `books/`, `source.*`) were
+  deleted on the owner's request (2026-10-20); don't add originals back.
+- The repo is private (since 2026-10-15; if it is ever made public again, check that no book originals are in it). Never commit `data/`, `.env`, keys, bot tokens or Telegram user IDs.
+  Commit `knowledge/` after a book is added. Scan the
+  staged diff for secrets before every commit. Commit and push only when the user asks.
+- Don't touch other containers on the server.
+- Before changing the content database (`data/content/content.db`) back it up with the sqlite backup API; delete the
+  records your own tests created (find them via `state.db` sessions with source `oneshot`/`kanban`), keep the user's.
+- Prompts (SOULs, skills, tool texts) are written in English; agents answer in the client's language. Uzbek is kept
+  only for output labels, INDEX/lesson labels and labels inside client documents; book notes stay in the book's language.
+- Skills that the Hermes agents create themselves in a profile's local `skills/` folder come from the client's
+  requests — leave them alone unless the user asks.
+- Results must not get worse: run the same prompts before and after a prompt change and compare. Test cheaply: let
+  Marketolog create a Kanban task and stop, then watch the board with `hermes kanban show` (polling inside a chat
+  session costs a lot of tokens). Never test on the user's Telegram chat without asking.
+- Instagram API (official, free): only the team's own account, whose token is in `data/.env` (`INSTAGRAM_*`, read by
+  every profile from there); the analitik's and targetolog's `instagram_insights`. Never print the token or the secret.
+- Meta ad account (`META_*` in `data/.env`, Marketing API): spending is the client's money. Only Marketolog's
+  `ads_activate` starts an ad, and only after the user's Telegram approval button (two locks in
+  `plugins/shared/ads/boost.py` — keep both). Never run `ads_boost_prepare`, `ads_pause` or `ads_activate` against the
+  live account in tests without asking; test the ads code offline with a fake `api.call`.
+- Paid services: the Claude subscription (every agent's model), Apify (other Instagram accounts, YouTube search, Meta Ad
+  Library), ElevenLabs.

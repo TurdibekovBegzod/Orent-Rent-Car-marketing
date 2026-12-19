@@ -1,0 +1,9 @@
+# Chapter 22. Read It Aloud; Market First, Product Second
+
+_The Boron Letters — Gary C. Halbert. Source tag: [Boron Letters, ch. N]. The "Use in content" items are our ideas, not the book's._
+
+- **Key ideas:** Read your copy aloud — rewrite wherever you stumble, until it reads without a hitch; ad copy should be the smoothest writing there is. Read good ads aloud and copy them by hand too. Halbert's business model: a profitable list from SRDS → a report that solves that list's problem (paper and ink) → a "banker" invests about $5,000 (report, test names, test costs) → result: a clear loser (the banker loses $5,000), a clear winner (another ~$50,000 for ~100,000 pieces, then funded from cash flow, profits 50/50) or in between (discuss whether to test again) (ch. 22).
+- **Formulas and frameworks:** Seven steps to DM success: 1) find a hot market (list); 2) find or create a product for it (preferably paper and ink); 3) a DM promotion describing the product and its benefits; 4) test (1,000-5,000 pieces); 5) analyse results; 6) if good, mail 20,000-100,000; 7) if still good — roll out. The most common mistake: product first, then look for a market — "Always find a market first, then the product" (ch. 22).
+- **Examples:** Report titles: "How To Raise Your Child's I.Q. Before It Is Even Born!" (expectant mothers), "How To Fix Your Car To Get 50% More Miles Per Gallon!" (owners of gas guzzlers), "How To Collect From Social Security At Any Age!" ($800,000 made); the inventor of a woodworking gadget — the product-first mistake (ch. 22).
+- **Quotes:** "You Must Always Find A Market First... And Then Concentrate On A Product!" (ch. 22)
+- **Use in content:** Read every script aloud (especially VSL and Reel voice-overs). Ads: small-budget test → analysis → scale; start product ideas from the audience's "hunger" (questions, comments) (ch. 22).

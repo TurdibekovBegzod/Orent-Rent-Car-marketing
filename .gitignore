@@ -1,0 +1,9 @@
+.env
+data/
+__pycache__/
+*.zip
+# knowledge/ (kutubxona — faqat konspektlar, asl kitob fayllari yo'q) git'da — repo yopiq (private).
+knowledge/*/inbox/
+
+.env.bak*
+*.bak-*

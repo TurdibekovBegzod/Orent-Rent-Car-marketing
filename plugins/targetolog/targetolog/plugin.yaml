@@ -1,0 +1,18 @@
+name: targetolog
+version: 1.0.0
+description: targetolog agentining toollari, hammasi plugins/shared dan — ads (o'z Meta reklama kabineti — natijalar, to'xtatish, post boost'ini PAUSED tayyorlash), ads_activate (faqat targetolog'ning o'z Telegram botida — foydalanuvchi tasdiq tugmasidan keyin yoqadi), social_media (faqat instagram_insights — boost uchun post tanlash), content (content_find, content_note_save), documents (document_read; document_create — tahlil va reja Word/PDF; spreadsheet_create — Excel jadval).
+author: Marketolog
+provides_tools:
+  - business_stats
+  - team_post
+  - ads_report
+  - ads_check
+  - ads_pause
+  - ads_boost_prepare
+  - ads_activate
+  - instagram_insights
+  - content_find
+  - content_note_save
+  - document_read
+  - document_create
+  - spreadsheet_create

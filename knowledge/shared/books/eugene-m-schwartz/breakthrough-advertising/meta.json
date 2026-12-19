@@ -1,0 +1,29 @@
+{
+ "title": "Breakthrough Advertising",
+ "short_name": "Breakthrough Advertising",
+ "author": "Eugene M. Schwartz",
+ "year": "1966",
+ "summary": "Eugene Schwartz's 1966 classic (Boardroom reissue, 2004) on writing the headline and ad that open a new market for a product. Part 1 is analysis: copy channels an existing mass desire rather than creating it; the headline starts at the market's state of awareness (five stages, from most aware to completely unaware) and fits its state of sophistication (five stages, from a simple claim to new mechanisms to identification); 38 verbalization patterns then strengthen the headline. Part 2 gives seven body-copy techniques — Intensification, Identification, Gradualization, Redefinition, Mechanization, Concentration and Camouflage — plus verification, reinforcement, interweaving, structure, momentum and mood, taught through full mail-order ads.",
+ "path": "eugene-m-schwartz/breakthrough-advertising",
+ "language": "English",
+ "source_name": "breakthrough-advertising.pdf",
+ "chapters": 15,
+ "images": 0,
+ "topics": [
+  "hooks",
+  "storytelling",
+  "copywriting",
+  "offers",
+  "sales",
+  "psychology",
+  "content-strategy",
+  "branding",
+  "testing",
+  "other"
+ ],
+ "description": "Copy strategy: mass desire, 5 awareness and 5 sophistication stages, 38 headline patterns, 7 body-copy techniques.",
+ "ingested_at": "2026-10-15 18:30",
+ "model": "Claude (read and written by hand, no API)",
+ "gemini_tokens": 0,
+ "sha256": "129a408e09ee57af3bbedc47578ff87a2d210930a174237214b431f38adf0be9"
+}

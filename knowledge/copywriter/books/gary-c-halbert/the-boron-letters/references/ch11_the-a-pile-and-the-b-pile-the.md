@@ -1,0 +1,9 @@
+# Chapter 11. The A-Pile and the B-Pile: the Envelope Must Get Opened
+
+_The Boron Letters — Gary C. Halbert. Source tag: [Boron Letters, ch. N]. The "Use in content" items are our ideas, not the book's._
+
+- **Key ideas:** Most mailers fail at the envelope: the teaser and design make it obvious it's an ad. Everyone sorts mail into two piles: the A-pile — personal-looking letters (always opened) and the B-pile — obviously commercial ones (often thrown away or put off). An unopened letter isn't read and an unread letter brings no orders: open half and you halve your chance of orders. First objective: get into the A-pile. Next: get the reader to read the letter and turn his attention into "focused attention" (ch. 11).
+- **Formulas and frameworks:** An A-pile envelope: only a return address (no company name), a live stamp, a hand- or typewritten address, no label. At the top of the letter, glue a relevant attention-grabber (a small bag with dirt inside) + the day, date and time written + a personal salutation + "(over)" at the bottom of each page (ch. 11).
+- **Figures, diagrams and tables:** Two envelope mock-ups: the B-pile one with "ABC Publishing", "Bulk Rate" indicia, the teaser "WOW! There is exciting news inside!" and a Cheshire label; the A-pile one with only an address, a "20¢ live stamp" and a handwritten address. A letter mock-up: the dirt bag at the top, "Friday, 6:30 p.m. June 12, 1984", "Dear Mr. Jones", text blocks, "(over)" at the bottom (ch. 11).
+- **Quotes:** "Our first objective is to get our envelope into the 'A' pile." (ch. 11)
+- **Use in content:** The A-pile on Instagram and Telegram: a first frame and first line that look like an ordinary personal post or a friend's message, not an ad; start Direct and Telegram messages like a personal note, not a template (ch. 11).

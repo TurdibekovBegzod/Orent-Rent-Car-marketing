@@ -1,0 +1,70 @@
+---
+name: competitor-analysis
+description: "Competitors — the analitik's competitors section: who they are, their accounts, posts and Reels (what works for them), and the ads they keep paying for in the Meta Ad Library (meta_ads) and why; the competitor list and findings in the competitor note, as techniques for the copywriter, content-maker and designer."
+version: 1.0.0
+author: Marketolog
+metadata:
+  hermes:
+    tags: [Competitor, Instagram, Reels, Meta Ads, Ad Library, Offer, Hook, CTA]
+    related_skills: [social-media-research, video-deep-analysis, instagram-analytics, weekly-report]
+---
+
+# Competitors — their content and their ads
+
+The answer is in the client's language (SOUL language rule). Two parts — do only the one the receiver needs: the copywriter's ads → part 2; content-maker's plan → part 1; the designer → the creatives of part 2 (and the visuals of part 1); the user's plain "raqobatchilarni tahlil qil" — both, briefly, content first. In "The answer" keep only the items that receiver uses.
+
+## When to use
+
+- "Raqobatchilar nima qilyapti", "@name akkauntini ko'r", "ularda qaysi Reels ishlagan".
+- "Raqobatchilar qanday reklama qilyapti", "Ad Library", "qaysi reklamasi uzoq turibdi va nega".
+- Before a plan, ad copy or creatives that should build on competitors (content-maker, the copywriter and the designer continue from your result).
+- Watching competitors regularly (a cron job, the weekly report).
+
+## 0. Who the competitors are — before any paid call
+
+`instagram_discovery` is free (business and creator accounts); Apify charges per result (`instagram_profile` / `_posts` / `_reels`, `meta_ads` ~$0.006 per ad).
+1. `content_find kind: note, note_kind: competitor, client: …` — the saved competitors with their Instagram, Facebook page and `page_id`. Known → go straight to the part asked.
+2. Nothing saved and the task names none — ask the client **everything in one message**: the competitors' names, their Instagram / Facebook pages or website, the country and city, the category, and what to learn (content, offers, creatives, CTAs, prices). Then stop — no paid call in the same turn, even if `clarify` returns nothing.
+3. "O'zing top" / only a category ("noutbuk do'konlari, Toshkent"): ask only what is missing (country/city, 1-2 words customers use, in their language), then one `meta_ads(query)` — its `pages` show who advertises in the niche; list them (name, link, ads found, running since) and ask which are the competitors. Don't search again with other words.
+4. Save the competitors the client named or confirmed: `content_note_save` (`kind: competitor`, `client`, title "Raqobatchilar: <client>") — per competitor: name, Instagram, Facebook page + `page_id`, category, city. Update the same note every time.
+5. Kanban / cron with nobody to ask: use the note and the task body; if neither names a competitor — `kanban_block` with the questions (cron: say there is no competitor list and stop). Never search blindly.
+
+## 1. Their content — accounts, posts, Reels
+
+1. `instagram_discovery` (free, up to 10 at once, `posts: 12`) — who they are, followers, bio, link, the latest posts with likes, comments and Reels views, medians, engagement per follower, posts per week, the best posts.
+2. Apify only for what it can't give: an account it doesn't find (personal or private) → `instagram_profile` / `instagram_reels`; the customers' own words → `instagram_posts` with `comments: 10` (`limit: 12`, `skip_pinned: true`). Say that these are paid.
+3. Sort by `views` (photos: likes + comments), relative to followers: the best 3, the weakest 1-2.
+4. Watch the best 3 with `video_watch` (default, deep — `video-deep-analysis`), the weak ones with `analysis: "basic"`.
+5. Conclusion: which topics, formats and hooks work repeatedly; how often they post; collabs (`coauthors`). From a recurring pattern, not from a single video.
+6. Against the client (when asked or useful): the own numbers from the `account_audit` note or `instagram_insights` — plays relative to followers on both sides.
+
+YouTube competitors: `youtube_channel` (`kind: shorts`/`videos`, `sort: popular`) → `video_watch` the best ones.
+
+## 2. Their ads — why they keep running them (`meta_ads`)
+
+Meta does not publish results, targeting or budgets outside the EU — you work from signals and say so. A known page → `meta_ads(page: <page_id or link>)`; one search per competitor, `country` set, `limit` 10 (30 at most).
+
+**Read the signals** (`winner_score`, `signals`, `days_running`):
+- running **30+ days** — advertisers switch off losing ads fast, so a long run means it pays off;
+- **the same text relaunched** in several ads, or many `variants` — the budget is being scaled on a winner;
+- **3+ placements** (Facebook, Instagram, WhatsApp, Audience Network) — broad delivery;
+- **a chat CTA** (WhatsApp, Telegram, Direct) — a lead-generation ad: success is counted in conversations, not clicks.
+
+**Study the videos only when the client asks for an analysis** ("tahlil qil", "nega ishlayapti", "videosini o'rgan", or the task says so) — otherwise list the ads with their signals and offer the analysis in one line. Then the top 1-3 by `winner_score`:
+- **The video — deep:** `video_watch(video_url, analysis: "deep")` and the `video-deep-analysis` skill (its "why it sells" section). Images and carousels — `vision_analyze` on `images` / `video_preview`.
+- **The text:** the first line (hook), the offer ("boshlang'ich to'lovsiz", "bepul yetkazib berish", a price, a gift), the proof, the urgency, the CTA and where it leads.
+- **The reason:** which pain, desire or purchase barrier the ad removes (link it to the `audience_insights` note when there is one), why this format and length, why this CTA.
+
+## The answer
+
+Item labels (in Uzbek; translate for another language):
+- **Kim** — per competitor: page, followers, how often they post, how many active ads.
+- **Kontentida nima ishlayapti** — topics, formats, hooks that repeat, with links and numbers.
+- **Reklamalari** — the longest-running ads, their offers, hooks, formats, CTAs; for each top ad the signals and why it most likely brings leads; the limits ("bular signallar, natija raqamlari emas").
+- **Bizga 3 ta usul** — what to borrow as a technique (never a copy), what to do differently, which one to test first — each with its owner (content-maker, copywriter, designer).
+- **Keyingi tekshiruv.**
+Links to videos and the Ad Library — when the client asks (`video_url` works for a few days; `library_url` stays).
+
+**Save it for the team:** dated sections in the `competitor` note ("Kontent <sana>", "Reklamalar <sana>") — the copywriter writes ads from them, content-maker plans, the designer takes the creative patterns. Pains, fears and objections you meet (their comments, what their ads answer) — add to `audience_insights` (mark the source).
+
+**Hand off** (Kanban): the full answer in `metadata.text`; the 3 techniques also in `metadata.decisions`; writing the client's own ads, scripts or visuals is the others' (`metadata.needs` when the task asked for it and no such step follows).

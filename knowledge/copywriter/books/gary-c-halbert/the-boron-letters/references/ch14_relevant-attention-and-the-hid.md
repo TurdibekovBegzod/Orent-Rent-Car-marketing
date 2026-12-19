@@ -1,0 +1,9 @@
+# Chapter 14. Relevant Attention and the Hidden Order Card
+
+_The Boron Letters — Gary C. Halbert. Source tag: [Boron Letters, ch. N]. The "Use in content" items are our ideas, not the book's._
+
+- **Key ideas:** The attention-grabber must be relevant to the message; grabbing attention with a trick ("A Submarine That Flies?" → "No, we don't have a flying submarine, but our pink pills…") upsets the reader. The dirt bag ties naturally into the text: "I glued the bag on for two reasons: to get your attention, and because what's inside may be your passport to financial freedom: sand from Maui." Then make the reader "picture with pleasure" the benefit: sand under his feet, salt air, stars, warm sun. In an ad people read the headline and then go straight to the order coupon — so in a letter the order card should be seen only AFTER the letter. The package should be "businesslike personal": a typeset part and a photo show the company is real (ch. 14).
+- **Formulas and frameworks:** Hiding the order card: cut an 8.5×11 sheet lengthwise and fold it in three; on the back, in what looks like blue handwriting, "NOTE: Open this paper to find the special info mentioned in my letter. GH"; inside, "Here Is The Info I Mentioned In My Letter!", a photo and the order coupon (ch. 14).
+- **Figures, diagrams and tables:** "A Submarine That Flies?" as a bad headline sample; the cut-and-fold drawing; the opened note: headline, framed photo, order coupon (ch. 14).
+- **Quotes:** "You can grab attention without 'cheating', without making the reader feel ripped off." (ch. 14)
+- **Use in content:** The hook in a Reel's first frame must belong to the topic (no clickbait). On landing pages and carousels show the price and button after the story. Describe benefits through the senses ("you open your phone in the morning — the report is ready") (ch. 14).

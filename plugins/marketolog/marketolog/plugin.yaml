@@ -1,0 +1,10 @@
+name: marketolog
+version: 1.1.0
+description: Marketolog (jamoa rahbari) uchun — ads_activate (targetolog tayyorlagan boost'ni foydalanuvchi Telegram tugmasi bilan tasdiqlagach yoqadi yoki o'chiradi), instagram_post_prepare / instagram_publish (tayyor ishni Instagram'ga hozir yoki belgilangan vaqtda joylaydi — ham Telegram tugmasi bilan), ikki tasdiq hook'i va textfix hook'i (javobdagi adashib qolgan kirill harflari va so'zlarni tuzatadi).
+author: Marketolog
+provides_tools:
+  - ads_pause
+  - ads_report
+  - ads_activate
+  - instagram_post_prepare
+  - instagram_publish

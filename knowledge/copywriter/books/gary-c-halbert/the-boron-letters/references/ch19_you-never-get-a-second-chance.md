@@ -1,0 +1,9 @@
+# Chapter 19. You Never Get a Second Chance at a First Impression
+
+_The Boron Letters — Gary C. Halbert. Source tag: [Boron Letters, ch. N]. The "Use in content" items are our ideas, not the book's._
+
+- **Key ideas:** In a job interview the decision is made in the first 40 seconds, a jury decides in the first half hour, love happens in an instant; the rest of the time justifies a decision already made. A reader too is hooked or lost not when he reads an ad or DM piece but when he FIRST LOOKS at it. Halbert's theory: most decisions are made in a fraction of a second (pupils dilate when we look at something we like — poker players watch for it). If an ad gives a "lift" at first glance, the reader reads looking for proof the promise is true; don't disappoint him and the sale is close (ch. 19).
+- **Formulas and frameworks:** A "crisp" look: clean layout, strong contrast, easy and attractive to read; pictures usually uplifting. Direct-mail physical rules: crisp white paper and envelopes; if a label, a crisp white label on a matching white envelope; large colourful commemorative stamps; a dignified, uncluttered letterhead; serif type, typed originals on a carbon ribbon; the second colour (underlining) RED; photos should look crisp and glossy, not cheap and "wet". Women like to see women in ads, men like to see men (ch. 19).
+- **Examples:** A before/after ad featuring Christi Dean worked because the "after" photo was uplifting; a *Printers' Ink* writer's pen name — Old Aesop Glimm (ch. 19).
+- **Quotes:** "You either hook a reader or lose him when he very first looks at your ad or DM piece. Not when he reads it, but when he first looks at it." (ch. 19)
+- **Use in content:** In Reels and creatives the first 0.5 seconds: a crisp, high-contrast, uplifting frame; a hero matching the audience's gender; a carousel cover that says at first glance what it promises in the feed (ch. 19).

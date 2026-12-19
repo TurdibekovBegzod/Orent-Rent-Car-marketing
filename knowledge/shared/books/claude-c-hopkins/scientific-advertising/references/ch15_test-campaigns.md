@@ -1,0 +1,16 @@
+# Chapter 15. Test Campaigns
+
+_Scientific Advertising — Claude C. Hopkins. Source tag: [Scientific Advertising, ch. N, p. N]. The "Use in content" items are our ideas, not the book's._
+
+- **Key ideas:**
+  - Almost any question can be answered cheaply, quickly and finally by a test campaign — not by arguments around a table: "Go to the court of last resort — the buyers of your product." (p. 88)
+  - Uncertainties of a new product: the majority may not like it; a rival may be better liked, cheaper or entrenched; users won away may cost too much; people may buy and not repeat; the article may last too long; it may appeal to too few. Projects you laugh at succeed and sure ones fail, because tastes differ and none of us knows enough people's desires (p. 88-89).
+  - Old-day advertisers ventured on opinion and didn't know cost or sale per customer. Now "we let the thousands decide what the millions will do": a small venture shows cost per customer and what they buy, and the averages always hold — you know your cost, sale, profit and payback before spreading out (p. 89).
+  - The method: try the project in four or five towns, perhaps with a sample or free package to start users quickly; learn the cost per customer; then see if users buy, continue, how much, and how long until profit repays the selling cost. A test costs perhaps $3,000-5,000 and is rarely all lost — nearly every test eventually returns its cost (p. 89-90).
+  - Sometimes the ad cost comes back before the bills are due — the product can be advertised with no investment; another may take three months to repay with profit, and you finance accordingly (p. 90).
+  - "He is playing on the safe side of a hundred to one shot": a win may make millions; a mistake costs a trifle. All the largest accounts were built this way from small beginnings (p. 91).
+  - Tests answer business questions (product forms), try new methods on already-successful advertising without interrupting it, and settle claims by a new agent in a few towns compared with the general results — "Go out for a week and prove yourself" (p. 91-93).
+  - Like a chemist who tests hundreds of times before stating anything, advertisers should prove before they assert (p. 93-94).
+- **Examples:** The largest advertiser in the world finds winners one by one this way — 26 of them earning many millions a year. A food advertiser was sure a new product form would be more popular; a coupon test in a few towns and letters to users showed near-unanimous disapproval; a later form looked dubious but 91% of a few thousand women voted for it — each test cost about $1,000. Over five years more than fifty plans were tested for one food advertiser; the best cut selling cost by 75% — four times as effective as the best earlier plan (p. 91-92).
+- **Quotes:** "Now we let the thousands decide what the millions will do." (p. 89); "Go to the court of last resort – the buyers of your product." (p. 88)
+- **Use in content:** Run every new offer as a small paid test (one city, one niche, a fixed small budget) and measure cost per paying client and repeat purchases before scaling. Settle team disputes about hooks or offers with a split test, not a meeting. Keep testing new plans beside the winning one.

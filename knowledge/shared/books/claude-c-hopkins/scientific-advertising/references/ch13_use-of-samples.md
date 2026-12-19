@@ -1,0 +1,20 @@
+# Chapter 13. Use of Samples
+
+_Scientific Advertising — Claude C. Hopkins. Source tag: [Scientific Advertising, ch. N, p. N]. The "Use in content" items are our ideas, not the book's._
+
+- **Key ideas:**
+  - The product should be its own best salesman — the product plus a mental impression and atmosphere you place around it; so samples are of prime importance and, however expensive, usually the cheapest selling method. Sampling applies to almost anything (clothing, phonograph records) (p. 74).
+  - Samples let you use the word "Free", which often multiplies readers and may pay for the samples several times over (p. 74-75).
+  - A sample gets action: a reader not ready to buy cuts out the coupon; you get the name and address of an interested prospect, can start him using the product, give fuller information and follow up — instead of losing him for six months (p. 75).
+  - If a small sample isn't a fair test, give an order on the dealer for a full-size package; if it costs 50¢ to bring a person to write, don't stop at 15¢ more to make that interest valuable (p. 75).
+  - Samples key your ads: they register the interest each ad creates, so ads, headlines, plans and methods can be compared; some ads on the same product cost ten times what others cost (p. 75-76).
+  - They let you refer customers to stocked dealers before general distribution (p. 76).
+  - Don't be penny-wise: charging 10¢ or a stamp for a sample may add 40¢ to $1 to the cost of each reply, retards replies and forbids "Free". "You buy one package, we'll buy the other" or part-price coupons don't pay — before conversion, half price is about as hard to get as full price. "Don't ask your prospects to pay for your selling efforts"; three in four, perhaps nine in ten, will refuse (p. 76-77).
+  - Treat every inquiry as a prospect standing before you — he has read your story and is interested (p. 77).
+  - Make response easy: mailed requests bring the fewest; presenting the coupon at a store brings about four times as many; most people write few letters and will pay carfare rather than 2¢ postage. Where possible deliver samples locally; refer people to central stores if not all dealers can be supplied; get dealers to send coupons promptly so follow-up is fresh (p. 78).
+  - Repeaters are a small share — figure them in; "Only one sample to a home" stops most; checking for repeaters cost more than the loss; "adults only" keeps children away; don't announce dates of full-package coupons and use Sunday papers so nobody buys up papers (p. 79).
+  - Never give samples promiscuously (doorstep samples "like waifs" never pay; store demonstrations can be replaced at a fraction of the cost). Give samples only to interested people who show it by some effort, after they have read your story, in an atmosphere of respect, desire and expectation — then the sample confirms your claims (p. 79-80).
+  - Samples may cost more than the advertising, yet rightly used are almost always the cheapest way to get customers; arguments against them often come from agents who want all the money spent in print — answer by testing towns with and without samples (p. 80-81).
+- **Examples:** One issue of the Greater New York papers brought 1,460,000 requests for a can of evaporated milk; on a chocolate drink one-fifth of published coupons were presented. Mailed sample inquiries averaged 70¢ each; the same ads brought them at 18-22¢ when coupons were presented at a local store. Offered three ways (write, telephone, call at a store), 70% of inquiries came by telephone. Full-size packages from 10¢ to 50¢ given free on many lines (p. 77-79).
+- **Quotes:** "The product itself should be its own best salesman." (p. 74); "Don't ask your prospects to pay for your selling efforts." (p. 77)
+- **Use in content:** Offer a free, effort-gated trial (a demo bot on the prospect's own price list after they fill a short form) rather than free access for everyone. Make the response channel the easiest one (DM keyword, Telegram button, phone) and follow up within hours. Use "Free" honestly in hooks.

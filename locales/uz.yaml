@@ -1,0 +1,306 @@
+approval:
+  window:
+    hour_one: '{count} soat'
+    hour_other: '{count} soat'
+    minute_one: '{count} daqiqa'
+    minute_other: '{count} daqiqa'
+    second_one: '{count} soniya'
+    second_other: '{count} soniya'
+# O'zbekcha (lotin) — Hermes'ning Telegram'da foydalanuvchi ko'radigan tizim xabarlari (to'xtash/yonish, yangi suhbat,
+# tasdiq tugmalari, xatolar, band holat, Kanban xabarlari). Qolgan kalitlar inglizcha (Hermes en.yaml ga qaytadi);
+# agentga boradigan matnlar (gateway.kanban.wake.*) ataylab inglizcha. apply-env.sh har profilning locales/ iga
+# nusxalaydi; tilni display.language: uz tanlaydi (install.sh). Hermes yangilangach yangi kalitlar inglizcha chiqadi.
+gateway:
+  confirm:
+    destructive_prompt: "⚠️ **/{command} — tasdiqlang**
+
+{detail}
+
+Tanlang:
+• **Bir marta** — faqat hozir bajariladi
+• **Doim** — bajariladi va bu savol boshqa chiqmaydi
+• **Bekor** — joriy suhbat qoladi
+
+_Yozib ham bo‘ladi: `{prefix}approve`, `{prefix}always` yoki `{prefix}cancel`._"
+    destructive_optout: "
+
+ℹ️ Endi /clear, /new, /reset va /undo so‘ramasdan bajariladi. Qaytarish: config.yaml da `approvals.destructive_slash_confirm: true`."
+    destructive_optout_save_failed: "
+
+⚠️ Bu tanlov saqlanmadi (config.yaml yozib bo‘lmaydi) — /clear, /new, /reset va /undo keyingi safar yana so‘raydi. Doimiy o‘chirish: config.yaml da `approvals.destructive_slash_confirm: false`."
+    cancelled: "🟡 /{command} bekor qilindi. Suhbat o‘zgarmadi."
+    detail_new: "Yangi suhbat boshlanadi, hozirgi suhbat tarixi o‘chadi."
+    detail_undo_one: "Oxirgi savol-javob tarixdan o‘chiriladi."
+    detail_undo_many: "Oxirgi {count} ta savolingiz tarixdan o‘chiriladi."
+  approval_expired: ⚠️ Tasdiqlash muddati o‘tdi (agent endi kutmayapti). Qayta so‘rang.
+  approve:
+    always_plural: ✅ Tasdiqlandi (doimiy, {count} ta amal). Davom etyapman...
+    always_singular: ✅ Tasdiqlandi (doimiy). Davom etyapman...
+    no_pending: Tasdiqlanadigan amal yo‘q.
+    once_plural: ✅ Tasdiqlandi ({count} ta amal). Davom etyapman...
+    once_singular: ✅ Tasdiqlandi. Davom etyapman...
+    session_plural: ✅ Tasdiqlandi (shu suhbat davomida, {count} ta amal). Davom etyapman...
+    session_singular: ✅ Tasdiqlandi (shu suhbat davomida). Davom etyapman...
+  busy:
+    action_restarting: qayta ishga tushmoqda
+    action_shutting_down: o‘chmoqda
+    another_turn_running: ⏳ Bu suhbatda boshqa javob hali tayyorlanmoqda. Yozishmalar buzilmasligi uchun bu xabar qabul qilinmadi — joriy javob tugagach qayta yuboring.
+    compressing_head: ⏳ Suhbat qisqartirilmoqda
+    demoted_tail: ' — xabaringiz joriy ish tugagach bajariladi (hammasini bekor qilish uchun /stop).'
+    drain_queued: ⏳ Tizim {action} — xabaringiz u qaytgach bajariladi.
+    drain_rejected: ⏳ Tizim {action}, hozir yangi so‘rov qabul qilinmayapti.
+    drain_rejected_new_work: ⏳ Tizim {action}, hozir yangi ish qabul qilinmayapti.
+    draining_maintenance: ⏳ Agent texnik ish uchun to‘xtatilmoqda va hozir yangi xabar qabul qilmayapti. Birozdan keyin qayta yuboring.
+    elapsed_min: '{minutes} daqiqa o‘tdi'
+    interrupting_head: ⚡ Joriy ish to‘xtatilmoqda
+    interrupting_tail: . Tez orada javob beraman.
+    queued_head: ⏳ Navbatga qo‘yildi
+    queued_tail: . Joriy ish tugagach javob beraman.
+    redirected_head: ↪ Joriy ish yo‘nalishi o‘zgartirildi
+    redirected_tail: . Tuzatishingizni hisobga olaman.
+    running_tool: 'bajarilmoqda: {tool}'
+    slash_rejected: ⏳ Agent ishlayapti — `/{command}` hozir bajarilmaydi. Javobni kuting yoki avval `/stop`.
+    steered_head: ⏩ Joriy ishga qo‘shildi
+    steered_subagents_head: ⏩ Joriy ishga qo‘shildi
+    steered_subagents_tail: . Xabaringiz keyingi qadamda hisobga olinadi.
+    steered_tail: . Xabaringiz keyingi qadamda hisobga olinadi.
+    subagent_working_head: ⏳ Yordamchi agent ishlayapti
+  clarify:
+    answered: '✅ javob: {response}'
+    cancelled: ↩️ Savol bekor qilindi — xabaringiz davomi sifatida ko‘riladi.
+    expired: ⏳ Bu savolning muddati o‘tdi — iltimos, qaytadan so‘rang.
+    hint_multi: Bir nechtasini tanlash mumkin — raqamlarni vergul yoki bo‘sh joy bilan yozing (masalan "1, 3"), variant matnini yoki o‘z javobingizni.
+    hint_single: Raqamini, variant matnini yoki o‘z javobingizni yozing.
+    native_stream_placeholder: 💬 Tanlovingizni kutyapman...
+    skip_hint: Bu savolni o‘tkazib yuborish uchun "skip" deb yozing.
+  compress:
+    hygiene_failed: ⚠️ Suhbat tarixini qisqartirib bo‘lmadi, hammasi o‘z holicha qoldi. Qayta urinish uchun /compress yoki yangi suhbat uchun /new. Takrorlansa, serverda `hermes doctor`.
+    hygiene_timeout: ⚠️ Suhbat tarixini qisqartirish uzoq cho‘zildi, shuning uchun hammasini o‘z holicha qoldirdim. Qayta urinish uchun /compress yoki yangi suhbat uchun /new.
+    hygiene_timeout_doctor_hint: ' Bu takrorlansa, serverda `hermes doctor` ni ishga tushiring.'
+    turnhold_deferred: ℹ️ Suhbatni qisqartirish keyinga qoldirildi — bu safar qisqartirmasdan davom etyapman.
+  deny:
+    denied_plural: ❌ Rad etildi ({count} ta amal).
+    denied_reason_plural: '❌ Rad etildi ({count} ta amal). Sabab agentga yetkazildi: "{reason}"'
+    denied_reason_singular: '❌ Rad etildi. Sabab agentga yetkazildi: "{reason}"'
+    denied_singular: ❌ Rad etildi.
+    no_pending: Rad etiladigan amal yo‘q.
+    stale: ❌ Rad etildi (so‘rov eskirgan edi).
+  draining: ⏳ Qayta ishga tushishdan oldin {count} ta faol ish yakunlanmoqda...
+  errors:
+    auth_failed: ⚠️ AI xizmatiga kirib bo‘lmadi. Bot egasidan serverda `hermes doctor` ni ishga tushirishini so‘rang.
+    bad_request: ⚠️ AI xizmati bu so‘rovni rad etdi. Xabarni boshqacha yozib ko‘ring.
+    connection_interrupted: ⚠️ AI xizmati bilan aloqa so‘rov o‘rtasida uzildi — odatda vaqtinchalik. /retry bilan qayta urinib ko‘ring; takrorlansa, serverda `hermes doctor`.
+    connection_unknown: ⚠️ AI xizmatiga ulanib bo‘lmadi. /retry bilan qayta urinib ko‘ring; takrorlansa, serverda `hermes doctor`.
+    context_overflow: ⚠️ Suhbat juda uzun bo‘lib ketdi. Qisqartirish uchun /compress yoki yangi suhbat uchun /new yuboring.
+    empty_response_model_label: Model
+    generic_failed: ⚠️ Nimadir noto‘g‘ri ketdi va javobni tugata olmadim. /retry bilan qayta urinib ko‘ring yoki /new bilan yangi suhbat boshlang. Tafsilotlar gateway logida (`hermes logs`).
+    generic_failed_with_hint: '⚠️ Nimadir noto‘g‘ri ketdi va javobni tugata olmadim.{hint}
+
+      /retry bilan qayta urinib ko‘ring yoki /new bilan yangi suhbat boshlang. Tafsilotlar gateway logida (`hermes logs`).'
+    hint_auth: ' AI xizmatiga kirish muddati tugagan yoki API kalit noto‘g‘ri. Serverda `{relogin}` ni ishga tushiring.'
+    hint_overloaded: ' AI xizmati vaqtincha band. Biroz kutib, /retry yuboring.'
+    hint_quota: ' AI xizmatidagi balans yoki limit tugagan. Xizmat saytida to‘ldiring.'
+    hint_rate_limited: ' So‘rovlar vaqtincha cheklangan. Biroz kutib, qayta urinib ko‘ring.'
+    hint_rejected: ' AI xizmati so‘rovni rad etdi.'
+    hint_usage_limit: ' Tarif limiti tugadi. Tiklanishini kuting.'
+    hint_usage_limit_resets: ' Tarif limiti tugadi. Taxminan {hours} soatda tiklanadi.'
+    history_unavailable: ⚠️ Bu suhbat tarixi vaqtincha ochilmayapti, shuning uchun xabar qabul qilinmadi. Bot egasidan serverni tekshirishini so‘rang, keyin qayta yuboring.
+    interrupted_before_start: ⚠️ Xabaringiz ishlov boshlanishidan oldin to‘xtatildi (ehtimol /stop sabab). Iltimos, qayta yuboring.
+    no_credentials: ⚠️ AI xizmatiga ulanib bo‘lmadi, xabar qabul qilinmadi. Takrorlansa, bot egasidan serverda `hermes doctor` ni ishga tushirishini so‘rang.
+    no_response: ⚠️ Ish tugadi, lekin javob chiqmadi. Bu vaqtinchalik xato bo‘lishi mumkin — xabarni qayta yuboring.
+    previous_turn_cleanup: ⚠️ Xabaringiz qabul qilinmadi (oldingi javob hali yakunlanayotgan edi). Iltimos, qayta yuboring.
+    processing_incomplete: ish tugallanmadi
+    provider_kept_failing: ⚠️ AI xizmati xato berishda davom etyapti. /retry bilan qayta urinib ko‘ring. Tafsilotlar gateway logida (`hermes logs`).
+    rate_limited: ⏱️ AI xizmati so‘rovlarni vaqtincha cheklayapti. Biroz kutib, /retry yuboring.
+    session_storage_unavailable: ⚠️ Suhbat ombori vaqtincha ishlamadi, yozishmalar buzilmasligi uchun bu javob to‘xtatildi. Xabaringiz saqlangan — birozdan keyin qayta yuboring.
+    session_storage_unavailable_disk: ⚠️ Suhbat ombori vaqtincha ishlamadi, yozishmalar buzilmasligi uchun bu javob to‘xtatildi. Diskda joy borligini tekshiring va xabarni qayta yuboring.
+    stopped_before_finishing: ⚠️ Tugatmasdan to‘xtashga majbur bo‘ldim{reason}. /retry bilan qayta urinib ko‘ring yoki suhbat juda uzun bo‘lsa /compress.
+    unexpected_silence: ⚠️ Model javob bermadi. Qayta urinib ko‘ring yoki boshqacha yozing.
+    unreachable: ⚠️ AI xizmati hozir javob bermayapti. Biroz kutib, /retry yuboring; takrorlansa, serverda `hermes doctor`.
+    usage_limit_resets: ⏱️ AI xizmatining limiti tugadi; {window} dan keyin tiklanadi. Shundan keyin /retry yuboring.
+  exec_approval:
+    timed_out_card_body: '{notice}'
+    action_always: Doim ruxsat
+    action_deny: Rad etish
+    action_once: Bir marta ruxsat
+    action_session: Shu suhbatda ruxsat
+    deadline: '⏳ {window} ichida javob bermasangiz, hech narsa bajarilmaydi.'
+    default_reason: xavfli amal
+    header: Bu amal uchun sizning roziligingiz kerak
+    reason_label: Nega so‘ralyapti
+    smart_deny_heading: ⚠️ **Smart DENY — egasining ruxsati bitta amal uchun:**
+    smart_deny_line: 'Smart DENY: egasining ruxsati faqat shu bitta amal uchun.'
+    text_choice_always: doimiy ruxsat uchun `{prefix}approve always`
+    text_choice_deny: bekor qilish uchun `{prefix}deny`
+    text_choice_last: ' yoki {choice}.
+
+      '
+    text_choice_once: Bir marta bajarish uchun `{prefix}approve` deb yozing
+    text_choice_session: shu suhbat davomida ruxsat uchun `{prefix}approve session`
+    timed_out_notice: ⌛ {window} ichida javob bo‘lmadi — hech narsa bajarilmadi. Kerak bo‘lsa, qayta so‘rang.
+  kanban:
+    error_prefix: '⚠ Kanban xatosi: {error}'
+    no_output: (natija yo‘q)
+    ping:
+      assignee_tag: '@{assignee}'
+      blocked: ⏸ {head} to‘xtadi{reason}
+      board_tag: ''
+      changes_default_reason: tekshiruvchi o‘zgartirish so‘radi
+      changes_requested: '🛑 {board_tag}Kanban {task_id}: o‘zgartirish so‘raldi — {reason}{provenance}'
+      completed: ✔ {head} tayyor — {title}{handoff}
+      crashed: ✖ {head} — ishchi kutilmaganda to‘xtadi; avtomatik qayta ishga tushiriladi.
+      failed_n_times: ketma-ket {count} marta xato berdi
+      gave_up: '⛔ {head} to‘xtatildi: {count}{last}. Sababini tuzating, keyin `hermes kanban unblock {task_id}` (yoki `hermes kanban reassign {task_id}`). Log: `hermes kanban log {task_id}`.'
+      head: '{assignee_tag}'
+      implementer_suffix: ' → bajaruvchi @{implementer}'
+      kept_failing: xato berishda davom etdi
+      last_error: ' (oxirgisi: {value})'
+      limit_generic: vaqt limitidan
+      limit_minutes: '{minutes} daqiqalik limitidan'
+      review_requested: 👀 {head} tekshiruvga tayyor — {title}{handoff}
+      reviewer_suffix: ' — tekshiruvchi @{reviewer}'
+      timed_out: ⏱ {head} {span} oshib ketdi va to‘xtatildi; avtomatik qayta ishga tushiriladi.
+      triage: 🛑 {head} saralashga yuborildi — {why}{recurrences}{reason}
+      triage_attention: boshqaruv e’tibori kerak
+      triage_decision: inson qarori kerak
+      triage_recurrences: ' (bir xil sabab bilan {value} marta to‘xtadi)'
+    subscribed_suffix: (kuzatilyapti — {task_id} tugaganda yoki to‘xtaganda xabar beraman)
+    truncated_suffix: … (qisqartirildi; to‘liq natija terminalda `hermes kanban …` bilan)
+  notify:
+    context_injection_refused: Kontekst qo‘shish rad etildi.
+    delivery_failed_retry: ⚠️ Javobni bir necha urinishda ham yuborib bo‘lmadi. So‘rovingiz bajarildi, lekin javob yetib bormadi — iltimos, qayta yozing.
+    media_delivery_failed: ⚠️ Biriktirilgan {kind}ni yuborib bo‘lmadi.
+    media_delivery_failed_with_name: ⚠️ Biriktirilgan {kind}ni yuborib bo‘lmadi ({file_name}).
+    media_kind:
+      audio: audio
+      file: fayl
+      image: rasm
+      video: video
+    no_home_channel: '📬 {platform} uchun asosiy chat belgilanmagan. Rejalashtirilgan ishlar natijalari va boshqa xabarlar asosiy chatga yuboriladi.
+
+
+      Shu chatni asosiy qilish uchun {sethome_cmd} yuboring yoki bu xabarga e’tibor bermang.'
+    plain_fallback_prefix: '(Javobni formatlab bo‘lmadi, oddiy matn:)
+
+
+      {content}'
+    turn_error: Kechirasiz, xatolik yuz berdi.
+    turn_error_detailed: 'Kechirasiz, xatolik yuz berdi ({error_type}).
+
+      {error_detail}
+
+      Qayta urinib ko‘ring yoki /new bilan yangi suhbat boshlang.'
+    turn_error_no_details: tafsilot yo‘q
+  pairing:
+    code_reply: 'Salom! Sizni hali tanimayman, shuning uchun bot egasi ruxsat bermaguncha javob bera olmayman.
+
+
+      Ulanish kodingiz: `{code}` ({validity} amal qiladi)
+
+
+      Bot egasi bo‘lsangiz, serverda: `{approve_cmd}`. Aks holda bu buyruqni bot egasiga yuboring. Ruxsatdan keyin xabaringizni qayta yuboring.'
+    rate_limited: Hozir so‘rovlar juda ko‘p. Bir necha daqiqadan keyin qayta yozing.
+    validity_hour: '{hours} soat'
+    validity_hours: '{hours} soat'
+  progress:
+    status_fallback_long: hali ishlayapman
+    status_fallback_short: bir soniya
+    stuck_warning: ⚠️ Ish to‘xtab qolganga o‘xshaydi ({minutes} daqiqa harakat yo‘q). Yana {remaining} daqiqada hech narsa bo‘lmasa, bu ishni to‘xtataman. Kutishingiz, /stop bilan bekor qilishingiz yoki /new bilan yangi suhbat boshlashingiz mumkin.
+    task_card_title: Jamoa ishlayapti
+    task_status_complete: tayyor
+    task_status_error: xato
+    task_status_running: ishlayapti
+    timeout_header: ⏱️ Agent {minutes} daqiqa harakatsiz qoldi.
+    timeout_hint: Qayta urinib ko‘ring yoki /new bilan yangi suhbat boshlang.
+    timeout_last_activity: 'Oxirgi harakat: {activity} ({seconds} s oldin, {progress}).'
+    timeout_stuck_tool: Agent `{tool}` vositasida qotib qolganga o‘xshaydi (oxirgi harakatdan {seconds} s o‘tdi, {progress}).
+    working_heartbeat: ⏳ Ishlayapman — {minutes} daqiqa{detail}
+  reset:
+    header_default: ✨ Yangi suhbat boshlandi.
+    header_new: ✨ Yangi suhbat boshlandi!
+    header_titled: '✨ Yangi suhbat boshlandi: {title}'
+    tip: '
+
+      ✦ Maslahat: {tip}'
+    title_empty_untitled: '
+
+      ⚠️ Nom bo‘sh qoldi — suhbat nomsiz boshlandi.'
+    title_error_untitled: '
+
+      ⚠️ {error} — suhbat nomsiz boshlandi.'
+    title_rejected: '
+
+      ⚠️ Nom qabul qilinmadi: {error}'
+  restart:
+    in_progress: ⏳ Qayta ishga tushirish allaqachon ketyapti...
+    restarting: ♻ Tizim qayta ishga tushmoqda. 60 soniyada xabar kelmasa, serverda `hermes gateway restart` ni ishga tushiring.
+  session:
+    auto_reset_context_exhausted: '
+
+
+      🔄 Suhbat juda uzun bo‘lib ketdi va uni qisqartirib bo‘lmadi — keyingi xabaringiz yangi suhbatni boshlaydi.'
+    auto_reset_notice: '◐ To‘xtatilgandan keyin suhbat yangilandi, avvalgi yozishmalar tozalandi.
+
+      Avvalgi suhbatni qaytarish uchun /resume.
+
+      '
+  set_home:
+    save_failed: 'Asosiy chatni saqlab bo‘lmadi: {error}'
+    success: '✅ Asosiy chat: **{name}** (ID: {chat_id}).
+
+      Rejalashtirilgan ishlar natijalari va boshqa xabarlar shu yerga keladi.'
+  shutdown:
+    action_restarting: qayta ishga tushmoqda
+    action_shutting_down: o‘chmoqda
+    cron_interrupted: ⚠️ Rejalashtirilgan '{job}' ishi to‘xtadi, chunki tizim {action}; bu safar natija yo‘q. U jadval bo‘yicha yana ishlaydi yoki tizim qaytgach `hermes cron run {job}` bilan hozir ishga tushiring.
+    notice_restart: ⚠️ Tizim qayta ishga tushmoqda — hozir bajarilayotgan ish to‘xtab qolishi mumkin. Bir daqiqadan so‘ng istalgan xabar yozing, qolgan joyidan davom etaman.
+    notice_shutdown: ⚠️ Tizim vaqtincha o‘chmoqda — hozir bajarilayotgan ish to‘xtab qolishi mumkin. Qayta yonganda istalgan xabar yozing, qolgan joyidan davom etaman.
+  startup:
+    online: ♻️ Tizim yana ishlayapti — men tayyorman.
+    restarted: ♻ Tizim qayta ishga tushdi. Suhbatimiz davom etadi.
+  stop:
+    force_stopped_pending: ⚡ Majburan to‘xtatildi. Agent hali ishga tushayotgan edi — suhbat ochildi.
+    no_active: To‘xtatiladigan ish yo‘q.
+    stopped: ⚡ To‘xtatildi. Suhbatni davom ettirishingiz mumkin.
+    stopped_pending: ⚡ To‘xtatildi. Agent hali boshlamagan edi — suhbatni davom ettirishingiz mumkin.
+  unknown_command: '`/{command}` degan buyruq yo‘q. Mavjud buyruqlar uchun /commands, yoki xabarni boshidagi / siz yuboring.'
+platform:
+  telegram:
+    slash_confirm:
+      approve_once: "✅ Bir marta"
+      always_approve: "🔒 Doim"
+      cancel: "❌ Bekor"
+      already_resolved: "Bu savolga allaqachon javob berilgan."
+      resolved_once: "✅ Bir marta tasdiqlandi"
+      resolved_always: "🔒 Doim tasdiqlanadi"
+      resolved_cancel: "❌ Bekor qilindi"
+    prompt:
+      default_hint: " (standart: {default})"
+      update_header: "Yangilanish uchun javobingiz kerak:"
+      affirm: "✓ Ha"
+      negate: "✗ Yo‘q"
+      other: "✏️ Boshqa (o‘zingiz yozing)"
+      expired_toast: "⚠️ Bu savolning muddati o‘tdi — /retry deb yozing."
+      expired_body: "⚠️ Savol muddati o‘tdi yoki sessiya yangilandi — /retry deb yozing."
+      type_answer: "✏️ Javobingizni chatga yozing."
+      awaiting_typed: "{user} javobini kutyapman…"
+      invalid_choice: "Bunday variant yo‘q."
+      update_sent: "'{answer}' yangilanish jarayoniga yuborildi."
+      update_answered: "Yangilanish savoliga javob: {answer}"
+      affirm_word: "Ha"
+      negate_word: "Yo‘q"
+    approval:
+      action_always: ✅ Doim
+      action_deny: ❌ Bekor qilish
+      action_once: ✅ Tasdiqlash
+      action_session: ✅ Shu suhbatda
+      expired: ⌛ Tasdiqlash muddati o‘tdi
+      expired_detail: '{label} — kutayotgan amal yo‘q edi: muddati o‘tgan (va rad etilgan) yoki boshqa joyda hal qilingan.'
+      resolved_always: ✅ Doimiy tasdiqlandi
+      resolved_by_user: '{label} — {user}'
+      resolved_deny: ❌ Rad etildi
+      resolved_generic: Hal qilindi
+      resolved_once: ✅ Bir marta tasdiqlandi
+      resolved_session: ✅ Shu suhbatga tasdiqlandi
+      toast_already_resolved: Bu tasdiq allaqachon hal qilingan.
+      toast_invalid_data: Tasdiq ma’lumoti noto‘g‘ri.
