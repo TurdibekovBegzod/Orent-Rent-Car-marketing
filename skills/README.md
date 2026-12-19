@@ -7,9 +7,8 @@
 | `copywriter/` | copywriter | content-copywriting, sales-copywriting |
 | `designer/` | designer | design-idea, static-ad-formats, composition, typography, color, instagram-formats, image-prompt, image-models, text-layer, design-review |
 | `targetolog/` | targetolog | ads-analysis, ads-launch |
-| `omborchi/` | omborchi | ox-write-limits, promo-candidates |
 | `marketolog/` | Marketolog (default) | instagram-publishing, marketing-plan |
-| `shared/` | analitik, content-maker, copywriter (har profil `skills.disabled` da keraksizini o'chiradi) | knowledge-library (content-maker, copywriter), video-deep-analysis (analitik, content-maker), product-price-monitor (analitik — raqobatchi narxlari, o'zimiznikini omborchidan so'raydi; `price_watch` eslatmasi) |
+| `shared/` | analitik, content-maker, copywriter (har profil `skills.disabled` da keraksizini o'chiradi) | knowledge-library (content-maker, copywriter), video-deep-analysis (analitik, content-maker), product-price-monitor (analitik — raqobatchi narxlari; `price_watch` eslatmasi) |
 
 Konteynerga `/opt/marketolog/skills` sifatida (faqat o'qish) ulanadi. Har profil `config.yaml` da faqat o'z papkasini
 (va kerak bo'lsa `shared/` ni) `skills.external_dirs` ga yozadi. Yangi skill — kerakli profil papkasiga; ikkala

@@ -25,16 +25,11 @@ TARGETS = {"marketolog": DATA / "SOUL.md",
            "content-maker": DATA / "profiles" / "content-maker" / "SOUL.md",
            "copywriter": DATA / "profiles" / "copywriter" / "SOUL.md",
            "designer": DATA / "profiles" / "designer" / "SOUL.md",
-           "targetolog": DATA / "profiles" / "targetolog" / "SOUL.md",
-           "omborchi": DATA / "profiles" / "omborchi" / "SOUL.md",
-           "sotuvchi": DATA / "profiles" / "sotuvchi" / "SOUL.md"}
+           "targetolog": DATA / "profiles" / "targetolog" / "SOUL.md"}
 NO_CLIENT = ("No default client is set yet. Before the first job, ask the user in one message for the client's "
              "profile — what they sell, to whom (audience and its pains), the tone, what is off-limits, their "
              "Instagram account — and save it as a `client_brief` note (`content_note_save`); until then don't "
              "invent brand facts.")
-# The seller talks to customers: its client file is the shop's facts (data/client/sotuvchi.md), never the brand profile
-NO_SHOP_FACTS = ("The shop's facts are not filled in yet: for any of them (address, hours, delivery, payment...) say "
-                 "a manager will clarify and call handoff_to_manager.")
 
 
 def image_generator() -> str:
@@ -90,7 +85,7 @@ def own_bots() -> str:
     """The agents that have their own Telegram bot (a TELEGRAM_BOT_TOKEN in their profile .env) — for Marketolog's
     "what each bot can do"; the token itself is never read out."""
     names = []
-    for p in ("analitik", "content-maker", "copywriter", "designer", "targetolog", "omborchi"):
+    for p in ("analitik", "content-maker", "copywriter", "designer", "targetolog"):
         try:
             lines = (DATA / "profiles" / p / ".env").read_text(encoding="utf-8").splitlines()
         except OSError:
@@ -145,19 +140,15 @@ def client_variables(profile: str) -> dict:
     name = (env.get("COMPANY_NAME") or info.get("name") or "").strip()
     handle = instagram_handle(env.get("INSTAGRAM_USERNAME") or info.get("handle") or "")
     facts = ""
-    for candidate in (CLIENT / f"{profile}.md",) + (() if profile == "sotuvchi" else (CLIENT / "profile.md",)):
+    for candidate in (CLIENT / f"{profile}.md", CLIENT / "profile.md"):
         if candidate.is_file():
             facts = re.sub(r"<!--.*?-->", "", candidate.read_text(encoding="utf-8"), flags=re.S).strip()
             break
-    if profile == "sotuvchi":
-        facts = facts or NO_SHOP_FACTS
-    else:
-        facts = filled_facts(profile, facts)
+    facts = filled_facts(profile, facts)
     if not name:
         # no client name (COMPANY_NAME empty): what was filled in still reaches the agent, with the ask-first rule
         return {"CLIENT_NAME": "the default client", "CLIENT_OWNER": "the team's", "CLIENT_TEAM": "marketing",
-                "CLIENT_PROFILE": facts if profile == "sotuvchi" else
-                (f"What is already known about the client:\n\n{facts}\n\n{NO_CLIENT}" if facts else NO_CLIENT),
+                "CLIENT_PROFILE": (f"What is already known about the client:\n\n{facts}\n\n{NO_CLIENT}" if facts else NO_CLIENT),
                 "CLIENT_INTRO": "No default client is set yet — the workers ask the user for the client's profile."}
     return {"CLIENT_NAME": name, "CLIENT_OWNER": f"{name}'s",
             "CLIENT_TEAM": f"{name} ({handle})" if handle else name,

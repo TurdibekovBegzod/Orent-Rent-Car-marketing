@@ -29,12 +29,12 @@ DATA = Path("/opt/data")
 PROGRESS_DIR = Path(os.environ.get("KANBAN_PROGRESS_DIR", "/opt/data/kanban/progress"))
 AGENTS = {"marketolog": ("🧭", "Marketolog"), "analitik": ("📊", "Analitik"), "content-maker": ("🎬", "Content-maker"),
           "copywriter": ("✍️", "Copywriter"), "designer": ("🎨", "Designer"),
-          "targetolog": ("🎯", "Targetolog"), "omborchi": ("📦", "Omborchi")}
+          "targetolog": ("🎯", "Targetolog")}
 PHOTO_EXT = {".png", ".jpg", ".jpeg", ".webp"}
 MAX_FILE = 45 * 1024 * 1024
 MAX_POSTS = 6                     # per task: a few lines of talk, not a log
 MAX_CHARS = 700
-MENTION = re.compile(r"@(marketolog|analitik|content-maker|content_maker|copywriter|designer|targetolog|omborchi)\b",
+MENTION = re.compile(r"@(marketolog|analitik|content-maker|content_maker|copywriter|designer|targetolog)\b",
                      re.I)
 PART_LIMIT = 1500                 # a long result goes out in readable parts, not one wall of text
 TABLE_SEP = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")

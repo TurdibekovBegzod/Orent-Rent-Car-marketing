@@ -23,7 +23,6 @@ for prof in "$@"; do
     rm -rf "$build"; mkdir -p "$build"
     cp -r "plugins/$prof/$name" "$build/$name"
     shared=plugins/shared/*/
-    [ "$prof" = sotuvchi ] && shared=""      # mijozlar bilan gaplashadi: faqat o'z kodi, umumiy modullarsiz
     for m in $shared; do
         m=$(basename "$m")
         [ -e "$build/$name/$m" ] && { echo "$prof: '$m' ham plugins/shared da, ham plugins/$prof da"; rm -rf "$build"; exit 1; }
