@@ -33,7 +33,7 @@ GOALS = {
                        "cta": {"type": "VIEW_INSTAGRAM_PROFILE"}, "label": "Instagram profilga tashrif"},
     "messages": {"objective": "OUTCOME_ENGAGEMENT", "optimization_goal": "CONVERSATIONS",
                  "destination_type": "INSTAGRAM_DIRECT", "promote_page": True,
-                 "cta": {"type": "MESSAGE_PAGE", "value": {"app_destination": "INSTAGRAM_DIRECT"}},
+                 "cta": {"type": "INSTAGRAM_MESSAGE", "value": {"app_destination": "INSTAGRAM_DIRECT"}},
                  "label": "Direct'ga xabar"},
     "engagement": {"objective": "OUTCOME_ENGAGEMENT", "optimization_goal": "POST_ENGAGEMENT",
                    "destination_type": None, "promote_page": False, "cta": None,
@@ -320,15 +320,14 @@ def _creative(goal_key: str, goal: dict, s: dict, ig: dict, media: dict | None, 
         cta["value"] = {**(cta.get("value") or {}), "link": link}
         if goal_key == "lead_form":
             cta["value"]["lead_gen_form_id"] = form_id
+    # Instagram Direct takes INSTAGRAM_MESSAGE only: Meta refuses MESSAGE_PAGE at the ad step ("Призыв к действию не
+    # поддерживается — ... не будет показываться в Instagram"), for a dark ad (tested 2026-12-18) and for a post as
+    # well (3 Reels refused on 2026-12-21) — Meta's "Click to Instagram" docs use INSTAGRAM_MESSAGE.
     if media is None:
         creative = {"object_id": s["page"], "instagram_user_id": ig["id"], "source_instagram_media_id": shown["id"]}
         if cta:
             creative["call_to_action"] = cta
         return creative
-    if cta and goal_key == "messages":
-        # A dark ad (a video / picture sent, not a post) to Instagram Direct: Meta refuses MESSAGE_PAGE at the ad step
-        # ("призыв к действию не поддерживается в Instagram") and takes INSTAGRAM_MESSAGE (tested 2026-12-18).
-        cta["type"] = "INSTAGRAM_MESSAGE"
     text, title = str(a.get("text") or "").strip(), str(a.get("headline") or "").strip()[:40]
     spec = {"page_id": s["page"], "instagram_user_id": ig["id"]}
     if media["kind"] == "video":
@@ -660,14 +659,24 @@ def ads_activate(args: dict, **kwargs) -> str:
                     "request may have reached Meta) — check the campaign in Ads Manager.")
     _approvals.pop(boost_id, None)
     ends = datetime.fromtimestamp(end, timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    zone = team_env("TIMEZONE") or "Asia/Tashkent"
+    try:
+        from zoneinfo import ZoneInfo
+        ends_local = datetime.fromtimestamp(end, ZoneInfo(zone)).strftime("%d.%m %H:%M") + f" ({zone})"
+    except Exception:
+        ends_local = ends
     store.finish(boost_id, "active", {"started": start, "ends": ends, "effective_status": ad.get("effective_status")})
     store.log_action("activate", p["campaign_id"], {"boost_id": boost_id, "total": p["total_text"]})
     return json.dumps({"success": True, "boost_id": boost_id, "status": "active",
                        "effective_status": ad.get("effective_status"),
                        "shows": p["post"].get("url") or p["post"].get("label"),
-                       "total_limit": p["total_text"], "ends": ends, "campaign_id": p["campaign_id"],
+                       "total_limit": p["total_text"], "ends": ends, "ends_local": ends_local,
+                       "campaign_id": p["campaign_id"],
                        "note": "Meta reviews the ad first (PENDING_REVIEW — usually minutes, sometimes hours); "
-                               "spending starts after approval and can never exceed the total limit."},
+                               "spending starts after approval and can never exceed the total limit.",
+                       "next": "The user has ALREADY tapped the confirm button (this call waited for that tap) and "
+                               "the ad is started. Tell them it is on: the total limit, the end time (ends_local) "
+                               "and that Meta reviews it first. Never ask them to press the button again."},
                       ensure_ascii=False)
 
 

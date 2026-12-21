@@ -259,6 +259,15 @@ def _tick(state: dict) -> None:
                                "text": "", "edited": 0, "typing": 0}
         session = [t for t in chat["tasks"] if t["created"] >= st["since"] or t["status"] in ACTIVE]
         running = any(t["status"] in ACTIVE for t in session)
+        # The stopwatch counts the team's work, not the time the job waited for the user: once the job resumes
+        # after a question (a task unblocked, a new task while all waited) it starts again from 0 (the user,
+        # 2026-12-22: "hali 1 daqiqa bo'lmaganda 15 daqiqa qilib qo'ydi — eskisini qo'shib").
+        working = any(t["status"] in WORKING for t in session)
+        if running and not working:
+            st.setdefault("paused", now)
+        elif running and st.get("paused"):
+            st["clock"], st["paused"] = now - 2, None
+        clock = st.get("clock", st["since"])
         if running and any(t["status"] in WORKING for t in session) and now - st["typing"] >= TYPING_EVERY:
             _api("sendChatAction", chat_id=chat["chat_id"], action="typing", message_thread_id=chat["thread_id"])
             st["typing"] = now
@@ -268,7 +277,8 @@ def _tick(state: dict) -> None:
             if not running:
                 state.pop(key, None)                  # over before the card was due — nothing to show
             continue
-        text = _render(session, st["since"], now, running)
+        end = now if running else (st.get("paused") or now)    # done straight from waiting: the work ended then
+        text = _render(session, clock, end, running)
         if running and st["message_id"] and _buried(chat["chat_id"], st, now):
             sent = _api("sendMessage", chat_id=chat["chat_id"], text=text, disable_notification="true",
                         message_thread_id=chat["thread_id"])
