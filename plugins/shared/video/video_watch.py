@@ -30,6 +30,7 @@ TRANSCRIBE_WORKERS = 4
 INLINE_TRANSCRIPT = 30_000       # chars; longer transcripts go to a file the agent reads
 OVERVIEW = {"width": 360, "cols": 4, "per_sheet": 12}
 CLOSEUP = {"width": 640, "cols": 3, "per_sheet": 6}
+HOOK_WIDTH = 540                 # first_second_frame, for report cards
 
 
 def _home() -> Path:
@@ -159,6 +160,23 @@ def _extract_frames(video: Path, times: list, work: Path, width: int, prefix: st
         return [f for f in pool.map(grab, enumerate(times)) if f]
 
 
+def _hook_frame(video: Path, work: Path, duration: float, prefix: str = "") -> str:
+    """The frame a scroller sees at 1 s, larger (540 px wide), for report cards."""
+    out = work / f"{prefix}first_second.jpg"
+    t = min(1.0, max(duration - 0.1, 0))
+    _run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1",
+          "-vf", f"scale={HOOK_WIDTH}:-2", "-q:v", "3", "-y", str(out)], timeout=60)
+    if not out.is_file():
+        return ""
+    try:                                # saved again by Pillow: a standard JPEG that Word and PDF tools read
+        from PIL import Image
+        with Image.open(out) as im:
+            im.convert("RGB").save(out, format="JPEG", quality=88)
+    except Exception:
+        pass
+    return str(out)
+
+
 def _contact_sheets(frames: list, work: Path, layout: dict, prefix: str = "") -> list:
     """Grids of frames (left-to-right, top-to-bottom) with the frame number and time drawn on each."""
     from PIL import Image, ImageDraw, ImageFont
@@ -264,6 +282,12 @@ def _put_transcript(result: dict, speech: dict, work: Path, prefix: str = "") ->
     for key in ("error", "note", "provider"):
         if speech.get(key):
             result[f"transcript_{key}"] = speech[key]
+    error = str(speech.get("error") or "").lower()
+    if any(w in error for w in ("quota", "credits", "insufficient", "payment", "402")):
+        result["transcript_note"] = (
+            "The voice was NOT heard: the speech-to-text balance (ElevenLabs) is used up. Read the on-screen text "
+            "from the frames, never guess what was said, and tell the user once that the voice wasn't heard because "
+            "the ElevenLabs balance needs a top-up.")
 
 
 # --- watching -----------------------------------------------------------------
@@ -302,6 +326,10 @@ def _watch_video(video: Path, work: Path, args: dict, cache: Path, prefix: str =
         out["frames_note"] = fps_note
     if len(frames) <= 24:
         out["frames"] = [{"n": i + 1, "time": f["time"], "path": str(f["path"])} for i, f in enumerate(frames)]
+    if span == (0, duration) and duration > 0:
+        hook = _hook_frame(video, work, duration, prefix)
+        if hook:
+            out["first_second_frame"] = hook
     _put_transcript(out, _speech(video, has_audio, transcribe, work, span, cache), work, prefix)
     out.update(_analysis(video, work, args, span, has_audio, prefix))
     return out
@@ -365,7 +393,9 @@ NEXT_VIDEO = ("Call vision_analyze on each contact_sheets path, in order. Each s
               "shot, in order) and analysis.palette_strip, and use the numbers (shots, timeline, music_sync, "
               "loudness_hits, audio) — read analysis.legend first. If it is 'map' (long video), find the parts that "
               "answer the task in the timeline and call video_watch again with start/end (up to 5 min) for a deep "
-              "look. The download is cached; bucket_seconds sets the timeline step (1 = per second, 60 = per minute).")
+              "look. The download is cached; bucket_seconds sets the timeline step (1 = per second, 60 = per minute). "
+              "first_second_frame is the picture at 1 s (what a scroller decides on) — the image for a video card "
+              "in a report; the first sentence of the transcript is what is heard then.")
 
 
 def _playlist_result(url: str) -> str:

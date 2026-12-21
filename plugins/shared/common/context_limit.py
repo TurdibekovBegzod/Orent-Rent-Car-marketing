@@ -7,6 +7,7 @@ Hermes never rotates a Telegram conversation by itself and keeps its system prom
 so without this a chat grows (and costs more every message) forever and never sees a changed SOUL. So also: a chat
 whose session started before the agent's SOUL.md last changed is renewed on its next message, exactly like /new
 (Hermes' own reset), silently (the user's choice, 2026-11-05) — unless a Kanban job of that chat is still running.
+A job blocked for over a day no longer counts (2026-12-21: one blocked for 68 h kept a chat on its old SOUL).
 
   post_api_request     → remembers prompt_tokens per session (chat platforms only; Kanban workers are skipped)
   pre_gateway_dispatch → for the chat's current session: over the limit → the notice + skip; 80% → one warning.
@@ -36,7 +37,8 @@ CHAT_PLATFORMS = {"telegram", "whatsapp", "discord", "slack", "signal"}
 KEEP = 30 * 86400
 NOTICE_EVERY = 30                 # seconds between two limit notices in one chat
 KANBAN_DB = Path(os.environ.get("HERMES_KANBAN_DB") or "/opt/data/kanban.db")
-ACTIVE = ("triage", "todo", "ready", "running", "blocked", "review")
+ACTIVE = ("triage", "todo", "ready", "running", "review")
+BLOCKED_FRESH = 86400             # a job blocked longer than this has stopped waiting: the chat may be renewed
 
 _lock = threading.Lock()
 _usage: dict = {}                 # session_id → {"tokens", "t", "warned"}
@@ -118,7 +120,9 @@ def _job_running(chat_id) -> bool:
         marks = ",".join("?" * len(ACTIVE))
         return bool(con.execute(
             f"SELECT 1 FROM kanban_notify_subs s JOIN tasks t ON t.id = s.task_id WHERE s.chat_id = ? "
-            f"AND t.status IN ({marks}) LIMIT 1", (str(chat_id), *ACTIVE)).fetchone())
+            f"AND (t.status IN ({marks}) OR (t.status = 'blocked' AND COALESCE((SELECT MAX(e.created_at) "
+            f"FROM task_events e WHERE e.task_id = t.id AND e.kind = 'blocked'), t.created_at) > ?)) LIMIT 1",
+            (str(chat_id), *ACTIVE, time.time() - BLOCKED_FRESH)).fetchone())
     finally:
         con.close()
 

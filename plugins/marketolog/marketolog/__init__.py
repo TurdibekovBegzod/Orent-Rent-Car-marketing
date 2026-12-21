@@ -16,7 +16,7 @@ plugins/shared/ (deploy.sh)."""
 from .ads import boost, report as ads_report, schemas as ads_schemas
 from .publish import schemas as publish_schemas, tools as publish
 from .common import context_limit, start, textfix, uz_ui
-from . import live_status
+from . import live_status, quiet_done
 from .social_media import instagram_api
 from .media_dedup import strip_delivered
 
@@ -46,6 +46,7 @@ def register(ctx):
     ctx.register_hook("post_api_request", context_limit.post_api_request)   # context tokens per chat session
     ctx.register_hook("pre_gateway_dispatch", start.pre_gateway_dispatch)   # /start → greeting + new chat
     ctx.register_hook("pre_gateway_dispatch", context_limit.pre_gateway_dispatch)   # limit reached → /new
+    ctx.register_hook("pre_gateway_dispatch", live_status.note_incoming)   # the user wrote: card goes under
     ctx.register_hook("pre_tool_call", pre_tool_call)          # ads_activate, instagram_publish → Telegram buttons
     ctx.register_hook("post_approval_response", post_approval_response)   # the tap both tools require
     ctx.register_tool(name="ads_activate", toolset="ads", schema=ads_schemas.ADS_ACTIVATE, handler=boost.ads_activate)
@@ -58,5 +59,6 @@ def register(ctx):
     ctx.register_tool(name="instagram_publish", toolset="publish",
                       schema=publish_schemas.INSTAGRAM_PUBLISH, handler=publish.instagram_publish)
     live_status.start()          # Telegram: typing + one live status message while Kanban workers run
+    quiet_done.apply()           # private chat: no raw "✔ tayyor" notices; a step's files follow the answer
     instagram_api.keep_token_fresh()   # the Instagram token (60 days) is extended every week
     publish.start_scheduler()          # approved posts with a time go out when it comes

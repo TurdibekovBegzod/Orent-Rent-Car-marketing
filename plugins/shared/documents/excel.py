@@ -147,6 +147,18 @@ def build(title: str, spec: dict, tabs: dict, kpis: list, sums: list, path: Path
             cell.font, cell.fill, cell.border = Font(bold=True, color="FFFFFF"), head_fill, box
             cell.alignment = Alignment(wrap_text=True, vertical="center")
             ws.column_dimensions[L(2 + j)].width = max(ws.column_dimensions[L(2 + j)].width or 0, min(len(c) + 4, 30))
+        if s.get("flags"):                     # bor / yo'q per column: computed values, no formula for it
+            for i, r in enumerate(s["rows"], head + 1):
+                for j, v in enumerate(r):
+                    cell = ws.cell(i, 2 + j, v)
+                    cell.border = box
+                    if j:
+                        cell.number_format = NUMBER_FORMATS.get(s["formats"][j] or "number", "#,##0")
+            end = head + len(s["rows"])
+            placed[n] = (head, end, len(s["columns"]))
+            chart_col = max(chart_col or 0, 2 + len(s["columns"]) + 1)
+            row = end + 3
+            continue
         group_rng = rng(s["table"], s["group_by"])
         for i, r in enumerate(s["rows"], head + 1):
             ws.cell(i, 2, r[0]).border = box

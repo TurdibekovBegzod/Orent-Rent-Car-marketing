@@ -53,7 +53,9 @@ VIDEO_WATCH = {
                                               "5 up to 5 min, 30 up to 20 min, 60 for longer."},
             "transcribe": {
                 "type": "boolean",
-                "description": "Transcribe the speech (default true). Set false for music-only videos.",
+                "description": "Transcribe the speech (default true). Keep it on for every video you analyse or "
+                               "compare — the hook is often only spoken; false only when the user wants the "
+                               "pictures alone.",
             },
         },
         "required": ["url"],

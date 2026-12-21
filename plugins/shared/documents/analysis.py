@@ -147,10 +147,59 @@ def kpis(spec: dict, tabs: dict) -> list:
     return out
 
 
+_YES = {"ha", "bor", "yes", "y", "true", "+", "✓", "✔", "●", "x", "1", "да", "есть"}
+_NO = {"yo'q", "yo‘q", "yo’q", "yoq", "no", "n", "false", "-", "–", "—", "✗", "0", "нет"}
+
+
+def _flag(value):
+    """'ha' / 'bor' / '●' / 1 -> True, "yo'q" / '–' / 0 -> False, anything else -> None (left out)."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    v = str(value or "").strip().lower()
+    return True if v in _YES else False if v in _NO else None
+
+
+def _flags_summary(s: dict, t: dict) -> dict:
+    """One row per yes/no column: the metric over the rows that have it, over the rows that don't, and how many
+    times bigger — e.g. median views of videos with humour vs without."""
+    flags = [str(f) for f in s["flags"]]
+    metric = (s.get("metrics") or [{}])[0]
+    if not metric.get("column"):
+        raise ValueError(f"summary '{s.get('title') or 'flags'}': metrics[0].column is required with flags")
+    how = (metric.get("agg") or "median").lower()
+    values = column(t, metric["column"])
+    rows = []
+    for f in flags:
+        marks = [_flag(v) for v in column(t, f)]
+        yes = [v for v, m in zip(values, marks) if m is True]
+        no = [v for v, m in zip(values, marks) if m is False]
+        a, b = aggregate(yes, how), aggregate(no, how)
+        ratio = a / b if isinstance(a, (int, float)) and isinstance(b, (int, float)) and a and b else None
+        rows.append([f, a, len(yes), b, len(no), ratio])
+    label = s.get("label") or "Belgi"
+    columns = [label, "bor", "videolar (bor)", "yo'q", "videolar (yo'q)", "farq"]
+    sort_by = s.get("sort_by")
+    if sort_by in columns or str(sort_by or "").startswith("farq"):
+        j = columns.index(sort_by) if sort_by in columns else 5
+        rows.sort(key=lambda r: (r[j] is None, -(r[j] or 0) if s.get("desc", True) else (r[j] or 0)))
+    for r in rows:                       # 14,2× ko'p / 20,7× kam — readable both ways
+        x = r[5]
+        r[5] = None if x is None else (f"{x:.1f}× ko'p" if x >= 1 else f"{1 / x:.1f}× kam").replace(".", ",")
+    fm = metric.get("format") or "number"
+    return {"title": str(s.get("title") or f"{metric['column']}: bor / yo'q"), "table": t["name"], "group_by": label,
+            "flags": flags, "metrics": [metric], "columns": columns, "rows": rows,
+            "formats": [None, fm, "number", fm, "number", "text"]}
+
+
 def summaries(spec: dict, tabs: dict) -> list:
     out = []
     for s in spec.get("summaries") or []:
         t = _table(tabs, s.get("table"))
+        if s.get("flags"):
+            out.append(_flags_summary(s, t))
+            continue
         group = s.get("group_by")
         keys = column(t, group)
         metrics = s.get("metrics") or [{"column": c, "agg": "sum"} for c in t["columns"]

@@ -24,11 +24,20 @@ def _libs() -> None:
 
 
 def out_path(title: str, ext: str) -> Path:
+    """A short file name from the title — Telegram shows about 30 characters of it (2026-12-21: the client saw
+    "orient_rent_car…1_2027_102.xlsx"): at most 40 characters cut at a word, no time stamp; "-2", "-3" when a file
+    of that name was already made today."""
     slug = re.sub(r"[^a-z0-9]+", "-", (title or "hujjat").lower().replace("'", "").replace("ʻ", "")
-                  .replace("‘", "").replace("’", "")).strip("-")[:60] or "hujjat"
+                  .replace("‘", "").replace("’", "")).strip("-") or "hujjat"
+    if len(slug) > 40:
+        slug = slug[:41].rsplit("-", 1)[0] if "-" in slug[:41] else slug[:40]
     folder = EXPORTS / time.strftime("%Y-%m-%d")
     folder.mkdir(parents=True, exist_ok=True)
-    return folder / f"{slug}-{time.strftime('%H%M%S')}.{ext}"
+    path, n = folder / f"{slug}.{ext}", 1
+    while path.exists():
+        n += 1
+        path = folder / f"{slug}-{n}.{ext}"
+    return path
 
 
 # --- markdown subset ------------------------------------------------------------
@@ -153,23 +162,49 @@ IMAGE_ROOT = Path(os.environ.get("MARKETOLOG_IMAGE_ROOT", "/opt/data"))
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp"}
 
 
+def image_path(ref):
+    """The image file at ref if it is a picture under /opt/data, else None."""
+    try:
+        path = Path(str(ref or "")).expanduser().resolve()
+        ok = path.is_file() and path.suffix.lower() in IMAGE_EXT and IMAGE_ROOT.resolve() in path.parents
+    except (OSError, ValueError):
+        ok = False
+    return path if ok else None
+
+
 def _with_images(parsed: list, embeds: dict) -> dict:
     """Embeds for Markdown images ![caption](path) — image files under /opt/data only (finished designs, photos the
     client sent); a missing or outside path is left out."""
     embeds = dict(embeds or {})
-    root = IMAGE_ROOT.resolve()
     for b in parsed:
         ref = b.get("ref") or ""
         if b["type"] != "embed" or not ref.startswith("img:") or ref in embeds:
             continue
-        try:
-            path = Path(ref[4:]).expanduser().resolve()
-            ok = path.is_file() and path.suffix.lower() in IMAGE_EXT and root in path.parents
-        except OSError:
-            ok = False
-        if ok:
+        path = image_path(ref[4:])
+        if path:
             embeds[ref] = {"kind": "photo", "path": path, "alt": b.get("alt") or ""}
     return embeds
+
+
+# Video cards: a dark band per group (an account; the client's own in the accent colour), then cards three to a
+# row — the picture at 1 s, the date and views as a link, likes and length, and a few short lines.
+INK, CARD_BG, MUTED = "191919", "F5F6F8", "666666"
+CARD_COLS = 3
+
+
+def _picture(path: Path):
+    """The picture as a stream Word reads: python-docx rejects some JPEGs (ffmpeg frames have no JFIF header),
+    so the image is saved again with Pillow."""
+    import io
+    from PIL import Image as PILImage
+    with PILImage.open(path) as im:
+        buf = io.BytesIO()
+        if im.mode in ("RGBA", "LA", "P"):
+            im.save(buf, format="PNG")
+        else:
+            im.convert("RGB").save(buf, format="JPEG", quality=90)
+    buf.seek(0)
+    return buf
 
 
 def _photo_size(path: Path, max_w: float, max_h: float) -> tuple:
@@ -256,6 +291,115 @@ def to_docx(title: str, md: str, path: Path, subtitle: str = None, embeds: dict 
                     cell._tc.get_or_add_tcPr().append(shade)
         doc.add_paragraph()
 
+    def cell_look(cell, fill, gap=True, pad=(70, 90)):
+        """Card cell: white borders as the gap between cards, a fill, inner padding (tcPr children in schema order)."""
+        pr = cell._tc.get_or_add_tcPr()
+        if gap:
+            borders = OxmlElement("w:tcBorders")
+            for side in ("top", "left", "bottom", "right"):
+                b = OxmlElement(f"w:{side}")
+                b.set(qn("w:val"), "single")
+                b.set(qn("w:sz"), "36")
+                b.set(qn("w:color"), "FFFFFF")
+                borders.append(b)
+            pr.append(borders)
+        shade = OxmlElement("w:shd")
+        shade.set(qn("w:val"), "clear")
+        shade.set(qn("w:fill"), fill)
+        pr.append(shade)
+        mar = OxmlElement("w:tcMar")
+        for side, w in (("top", pad[0]), ("left", pad[1]), ("bottom", pad[0]), ("right", pad[1])):
+            m = OxmlElement(f"w:{side}")
+            m.set(qn("w:w"), str(w))
+            m.set(qn("w:type"), "dxa")
+            mar.append(m)
+        pr.append(mar)
+
+    def keep_row(row):
+        row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
+
+    def link(par, url, text, color, size):
+        r_id = par.part.relate_to(url, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink",
+                                  is_external=True)
+        h = OxmlElement("w:hyperlink")
+        h.set(qn("r:id"), r_id)
+        run = OxmlElement("w:r")
+        rpr = OxmlElement("w:rPr")
+        for tag, val in (("w:b", None), ("w:color", color), ("w:sz", str(int(size * 2))), ("w:u", "single")):
+            el = OxmlElement(tag)
+            if val:
+                el.set(qn("w:val"), val)
+            rpr.append(el)
+        run.append(rpr)
+        t = OxmlElement("w:t")
+        t.set(qn("xml:space"), "preserve")
+        t.text = text
+        run.append(t)
+        h.append(run)
+        par._p.append(h)
+
+    def tight(par, after=2):
+        par.paragraph_format.space_before = Pt(0)
+        par.paragraph_format.space_after = Pt(after)
+        return par
+
+    def docx_cards(groups):
+        from docx.enum.text import WD_ALIGN_PARAGRAPH
+        col_w = Emu(int(usable / CARD_COLS))
+        for g in groups:
+            if g.get("name") or g.get("note"):
+                band = doc.add_table(rows=1, cols=1)
+                band.alignment = WD_TABLE_ALIGNMENT.CENTER
+                cell = band.cell(0, 0)
+                cell.width = usable
+                cell_look(cell, th["accent"] if g.get("highlight") else INK, gap=False, pad=(90, 140))
+                par = tight(cell.paragraphs[0], 0)
+                par.paragraph_format.keep_with_next = True
+                r = par.add_run(g.get("name") or "")
+                r.bold, r.font.size, r.font.color.rgb = True, Pt(11.5), RGBColor(0xFF, 0xFF, 0xFF)
+                if g.get("note"):
+                    r = par.add_run("   " + g["note"])
+                    r.font.size, r.font.color.rgb = Pt(8.5), RGBColor(0xD9, 0xD9, 0xD9)
+                keep_row(band.rows[0])
+            cards = g.get("cards") or []
+            if not cards:
+                continue
+            rows = (len(cards) + CARD_COLS - 1) // CARD_COLS
+            table = doc.add_table(rows=rows, cols=CARD_COLS)
+            table.alignment = WD_TABLE_ALIGNMENT.CENTER
+            table.autofit = False
+            for i, row in enumerate(table.rows):
+                keep_row(row)
+                for j in range(CARD_COLS):
+                    cell = row.cells[j]
+                    cell.width = col_w
+                    k = i * CARD_COLS + j
+                    if k >= len(cards):
+                        cell_look(cell, "FFFFFF")
+                        continue
+                    c = cards[k]
+                    cell_look(cell, CARD_BG)
+                    par = tight(cell.paragraphs[0], 3)
+                    if c.get("image"):
+                        par.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                        w, h = _photo_size(c["image"], Cm(3.3), Cm(5.9))
+                        par.add_run().add_picture(_picture(c["image"]), width=Emu(int(w)), height=Emu(int(h)))
+                        par = tight(cell.add_paragraph(), 1)
+                    if c.get("title"):
+                        if c.get("link"):
+                            link(par, c["link"], c["title"], th["accent"], 9.5)
+                        else:
+                            r = par.add_run(c["title"])
+                            r.bold, r.font.size, r.font.color.rgb = True, Pt(9.5), accent_rgb
+                        par = None
+                    if c.get("meta"):
+                        par = par or tight(cell.add_paragraph(), 3)
+                        r = par.add_run(c["meta"])
+                        r.font.size, r.font.color.rgb = Pt(8), RGBColor.from_string(MUTED)
+                    for line in c.get("lines") or []:
+                        add_runs(tight(cell.add_paragraph(), 2), line, size=8.5)
+            tight(doc.add_paragraph(), 4)
+
     from docx.shared import Cm
     for b in parsed:
         if b["type"] == "embed":
@@ -287,11 +431,13 @@ def to_docx(title: str, md: str, path: Path, subtitle: str = None, embeds: dict 
                     doc.add_paragraph()
             elif e["kind"] == "table":
                 add_table(e["rows"])
+            elif e["kind"] == "cards":
+                docx_cards(e["groups"])
             elif e["kind"] == "image":
                 doc.add_picture(str(e["path"]), width=min(Cm(16), usable))
             elif e["kind"] == "photo":                     # 16 × 20 cm at most, own proportions
                 w, h = _photo_size(e["path"], min(16 * 360000, int(usable)), 20 * 360000)
-                doc.add_picture(str(e["path"]), width=Emu(int(w)), height=Emu(int(h)))
+                doc.add_picture(_picture(e["path"]), width=Emu(int(w)), height=Emu(int(h)))
                 if e.get("alt"):
                     r = doc.add_paragraph().add_run(e["alt"])
                     r.italic, r.font.size = True, Pt(8)
@@ -371,8 +517,12 @@ def _col_widths(rows: list, cols: int, width: float, char_pt: float = 5.2) -> li
     if short:
         fixed = sum(floor_pts[j] for j in short)
         rest = [j for j in range(cols) if j not in short]
-        scale = (width - fixed) / sum(widths[j] for j in rest) if rest else 1
-        widths = [floor_pts[j] if j in short else widths[j] * scale for j in range(cols)]
+        if rest and fixed < width * 0.9:
+            scale = (width - fixed) / sum(widths[j] for j in rest)
+            widths = [floor_pts[j] if j in short else widths[j] * scale for j in range(cols)]
+        else:                       # the floors alone don't fit: every column shrinks in proportion
+            total = sum(floor_pts)
+            widths = [f * width / total for f in floor_pts]
     return widths
 
 
@@ -438,6 +588,59 @@ def to_pdf(title: str, md: str, path: Path, subtitle: str = None, embeds: dict =
     def is_table(b):
         return b and (b["type"] == "table" or (b["type"] == "embed" and embeds[b["ref"]]["kind"] == "table"))
 
+    card_title = ParagraphStyle("ct", parent=base, fontName="DejaVu-Bold", fontSize=8.5, leading=11, textColor=accent)
+    card_meta = ParagraphStyle("cm", parent=base, fontSize=7.5, leading=10, textColor=colors.HexColor("#" + MUTED),
+                               spaceAfter=3)
+    card_text = ParagraphStyle("cx", parent=base, fontSize=7.8, leading=10, spaceAfter=2)
+    band_text = ParagraphStyle("bt", parent=base, fontSize=10.5, leading=13, textColor=colors.white)
+
+    def pdf_cards(groups, lead=None):
+        from reportlab.platypus import KeepTogether
+        out, col_w = [], width / CARD_COLS
+        for n, g in enumerate(groups):
+            parts = list(lead or []) if n == 0 else []
+            if g.get("name") or g.get("note"):
+                note = (f'   <font size="7.5" color="#D9D9D9">{_xml(g["note"])}</font>' if g.get("note") else "")
+                band = Table([[Paragraph(f"<b>{_xml(g.get('name') or '')}</b>{note}", band_text)]], colWidths=[width])
+                band.setStyle(TableStyle([
+                    ("BACKGROUND", (0, 0), (-1, -1), accent if g.get("highlight") else colors.HexColor("#" + INK)),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 8), ("TOPPADDING", (0, 0), (-1, -1), 5),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
+                parts.append(band)
+            cards = g.get("cards") or []
+            rows, look = [], [("VALIGN", (0, 0), (-1, -1), "TOP"),
+                              ("GRID", (0, 0), (-1, -1), 5, colors.white),
+                              ("LEFTPADDING", (0, 0), (-1, -1), 7), ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+                              ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]
+            for i in range(0, len(cards), CARD_COLS):
+                row = []
+                for j, c in enumerate(cards[i:i + CARD_COLS]):
+                    cell = []
+                    if c.get("image"):
+                        w, h = _photo_size(c["image"], 33 * mm, 58 * mm)
+                        pic = Image(str(c["image"]), width=w, height=h)
+                        pic.hAlign = "CENTER"
+                        cell += [pic, Spacer(1, 4)]
+                    if c.get("title"):
+                        title = _xml(c["title"])
+                        if c.get("link"):
+                            title = f'<link href="{_xml(c["link"])}"><u>{title}</u></link>'
+                        cell.append(Paragraph(title, card_title))
+                    if c.get("meta"):
+                        cell.append(Paragraph(_xml(c["meta"]), card_meta))
+                    cell += [Paragraph(_xml(line), card_text) for line in c.get("lines") or []]
+                    row.append(cell)
+                    look.append(("BACKGROUND", (j, len(rows)), (j, len(rows)), colors.HexColor("#" + CARD_BG)))
+                row += [""] * (CARD_COLS - len(row))
+                rows.append(row)
+            if rows:
+                grid = Table(rows, colWidths=[col_w] * CARD_COLS)
+                grid.setStyle(TableStyle(look))
+                parts.append(grid)
+            if parts:                                  # heading, band and cards move to a new page together
+                out += [KeepTogether(parts) if len(parts) > 1 else parts[0], Spacer(1, 8)]
+        return out
+
     for n, b in enumerate(parsed):
         nxt = parsed[n + 1] if n + 1 < len(parsed) else None
         if b["type"] == "embed":
@@ -457,6 +660,10 @@ def to_pdf(title: str, md: str, path: Path, subtitle: str = None, embeds: dict =
                     story += [t, Spacer(1, 8)]
             elif e["kind"] == "table":
                 story += make_table(e["rows"])
+            elif e["kind"] == "cards":            # a heading right above travels with the first account
+                lead = [story.pop()] if story and isinstance(story[-1], Paragraph) and \
+                    story[-1].style.name[:1] == "h" else []
+                story += pdf_cards(e["groups"], lead)
             elif e["kind"] == "image":
                 story += [Image(str(e["path"]), width=width, height=width * 4.2 / 8), Spacer(1, 6)]
             elif e["kind"] == "photo":                     # own proportions, at most 180 mm high

@@ -81,20 +81,23 @@ def normalize_expandable(text: str) -> str:
     """Markdown with every collapsed block in the exact form "**> label" … "> last line||". Agents vary it: a separate
     "**Batafsil:**" line above the block, "> **Batafsil:" as its first line, "**>" missing while the last line ends
     with "||" (seen 2026-12-21: the block came out open, with stray "**" and "||"). A quote block is collapsed when it
-    opens with "**>" or ends with "||"; plain "> " quotes stay as they are. Empty lines inside are dropped."""
+    opens with "**>" or ends with "||"; plain "> " quotes (the Tavsiyam line) stay as they are, apart from the block
+    below them. Empty lines inside are dropped."""
     lines, out, i = (text or "").split("\n"), [], 0
     while i < len(lines):
         if not lines[i].startswith((">", "**>")):
             out.append(lines[i])
             i += 1
             continue
-        j = i
-        while j < len(lines) and lines[j].startswith((">", "**>")):
+        j = i + 1                         # a "**>" line opens a new block: the Tavsiyam quote right above it
+        while j < len(lines) and lines[j].startswith(">"):      # stays a plain quote
             j += 1
         block, i = lines[i:j], j
         block[-1] = re.sub(r"\|\|[\s*]*$", "||", block[-1])        # "…||**": a bold mark left after the end
         if not (block[0].startswith("**>") or block[-1].rstrip().endswith("||")):
             out.extend(block)
+            if i < len(lines) and lines[i].startswith("**>"):
+                out.append("")            # two quotes side by side would merge into one in Telegram
             continue
         body = [re.sub(r"^(\*\*)?>\s?", "", line).rstrip() for line in block]
         body[-1] = body[-1][:-2].rstrip() if body[-1].endswith("||") else body[-1]
@@ -107,8 +110,9 @@ def normalize_expandable(text: str) -> str:
         if out and LONE_LABEL.fullmatch(out[-1]):
             out.pop()
         elif label:                       # "**Batafsil:** what is inside" above the block: that line is its label
-            out.pop()
-            body = ["Batafsil: " + label.group(1).strip("* ")] + body
+            out.pop()                     # (dropped when the block opens with its own "Batafsil:" — seen 2026-12-21)
+            if not re.match(r"batafsil\b", body[0], re.I):
+                body = ["Batafsil: " + label.group(1).strip("* ")] + body
         out += ["**> " + body[0]] + ["> " + b for b in body[1:]]
         out[-1] += "||"
     return "\n".join(_question_last(out))

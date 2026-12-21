@@ -35,11 +35,13 @@ The answer is in the client's language (SOUL language rule). Two parts — do on
 1. `instagram_discovery` (free, up to 10 at once, `posts: 12`; `posts: 30` when the best videos are asked) — who they are, followers, bio, link, the latest posts with likes, comments and Reels views, medians, engagement per follower, posts per week, the best posts, the `window` and the boosted posts (`paid_reach_likely`).
 2. Apify only for what it can't give: an account it doesn't find (personal or private) → `instagram_profile` / `instagram_reels`; the customers' own words → `instagram_posts` with `comments: 10` (`limit: 12`, `skip_pinned: true`). Say that these are paid. Without `APIFY_TOKEN` these tools fail — then don't offer them.
 3. Take out the `paid_reach_likely` posts, then sort by `views` (photos: likes + comments), relative to followers: the best 3 are `best_by_views` (boosted posts already left out), the weakest 1-2.
-4. Watch the best 3 with `video_watch` (default, deep — `video-deep-analysis`), the weak ones with `analysis: "basic"`. Its public like count 3+ times the discovery likes → that post was boosted too: move it out of the best and take the next organic one — never keep a post you call "maybe boosted" in the best list.
-5. Conclusion: which topics, formats and hooks work repeatedly; how often they post; collabs (`coauthors`). From a recurring pattern, not from a single video.
+4. Watch every chosen video, picture and voice, the way `references/video-cards.md` says: `video_watch(url, analysis: "basic")` with transcription on (never `transcribe: false` — the hook is often only spoken); `deep` (`video-deep-analysis`) only when the editing is the question. Its public like count 3+ times the discovery likes → that post was boosted too: move it out of the best and take the next organic one — never keep a post you call "maybe boosted" in the best list.
+5. One card per video (1-soniya: the on-screen text, the frame and the first words; Nima bor; Olamiz) and the same 4 marks for every video (1-soniyada yozuv, odam kadrda, hazil, narx) — `references/video-cards.md`. The conclusion comes from the marks across all videos: medians with / without a mark only from `document_create` `summaries` `flags`, counts in a chat answer; how often they post; collabs (`coauthors`). From a recurring pattern (3+ videos), not from a single video.
 6. Against the client (when asked or useful): the own numbers from the `account_audit` note or `instagram_insights` — plays relative to followers on both sides.
 
 YouTube competitors: `youtube_channel` (`kind: shorts`/`videos`, `sort: popular`) → `video_watch` the best ones.
+
+**A Word report of the videos** ("Word qil", "hisobot", "dashboard"): the layout in `references/video-cards.md` § 6 — the table of all videos with ● / –, the marks table and chart (`flags`), the findings, 3 steps, then every video as a card with its first-second picture (`cards`, `[[cards]]`).
 
 ## Numbers you can stand behind — check before any conclusion
 
@@ -67,24 +69,21 @@ Meta does not publish results, targeting or budgets outside the EU — you work 
 
 ## The answer
 
-In the SOUL's "One shape for every answer": **Javob** answers the question asked with the finding itself ("Grand noyabrda reklama qilgan: 23–27.11 da 4 ta Reels; Caravan avgustdan beri yo'q"), never with what failed — the Ad Library gap and the free way go into Batafsil; **Asosiy** — one line per competitor; asked videos — one line each (date, views, link, the reason in a few words), their descriptions in Batafsil; **Tavsiyam** — the technique to test first; everything below goes into **Batafsil**, which ends with one line naming every other competitor in the notes this answer didn't cover, each by its username with a few words on why it matters ("Eslatmalarda yana: @a (premium, narxni ochiq yozadi), @b (aeroport transfer) — ular ham kerak bo'lsa ayting") — never "va boshqalar". The shape, for "reklama qilyaptimi? 3 tadan eng yaxshi videosi":
+In the SOUL's "One shape for every answer": the bold first line answers the question asked with the finding itself ("Grand reklama qilyapti: 23–27.11 da 4 ta Reels; Caravan avgustdan beri yo'q"), never with what failed — the Ad Library gap and the free way go into Batafsil; the numbers — one line per competitor, the number first; asked videos go into Batafsil, one line each (date, views, link, the reason in a few words), their cards (1-soniya · Nima bor · Olamiz) under them; **Tavsiyam** — the technique to test first; Batafsil ends with one line naming every other competitor in the notes this answer didn't cover, each by its username with a few words on why it matters ("Eslatmalarda yana: @a (premium, narxni ochiq yozadi), @b (aeroport transfer) — ular ham kerak bo'lsa ayting") — never "va boshqalar". The shape, for "reklama qilyaptimi? 3 tadan eng yaxshi videosi":
 
 ```
-**Javob:** Grand reklama qilgan: 23–27.11 da 4 ta Reels, undan keyin belgi yo'q. Caravan 22.08 dan beri reklama qilmagan, City'da belgi yo'q.
+**Grand reklama qilyapti, Caravan va City — yo'q**
+*23–27.11 da Grand'ning 4 ta Reels'i reklamada · videolar 22.10–21.12, reklamasiz*
 
-**Asosiy:**
-- Grand — eng faol: haftasiga 3 post, mediana 23K ko'rish (reklamasiz, oxirgi 30 post)
-- Caravan — deyarli to'xtagan: 60 kunda 1 ta Reels
-- City — 50K obunachi, lekin mediana 1,1K ko'rish
+**23 ming** Grand'ning odatiy Reels ko'rishi, haftasiga 3 post
+**1 ta** Caravan'ning 60 kundagi Reels'i — deyarli to'xtagan
+**1,1 ming** City'ning odatiy ko'rishi, 50 ming obunachi bilan
 
-**Eng yaxshi videolar (22.10–21.12, reklamasiz):**
-- Grand: [28.10 · 712K](link) bonus zinasi · [12.12 · 46K](link) narx ekranda · [10.12 · 37K](link) kalit o'yini
-- Caravan: faqat [3.12 · 2,6K](link)
-- City: [2.11 · 2,7K](link) · [8.12 · 2,1K](link) · [23.11 · 1,2K](link)
+> **Tavsiyam:** Gentra/Onix/Malibu yonida, ekranda narx bilan Reels — Content-maker'ga.
 
-**Tavsiyam:** Gentra/Onix/Malibu yonida, ekranda narx bilan Reels — content-maker'ga.
-
-**> Batafsil: har video nima uchun ishlagan, usul, cheklovlar
+**> Batafsil: eng yaxshi videolar, nima uchun ishlagan, usul, cheklovlar
+> Grand: [28.10 · 712 ming](link) bonus zinasi · [12.12 · 46 ming](link) narx ekranda · [10.12 · 37 ming](link) kalit o'yini
+> Caravan: faqat [3.12 · 2,6 ming](link)
 > …
 > Eslatmalarda yana: @a (…), @b (…) — ular ham kerak bo'lsa ayting||
 

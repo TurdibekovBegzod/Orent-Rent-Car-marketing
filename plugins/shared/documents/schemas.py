@@ -40,9 +40,15 @@ _SUMMARIES = {
     "type": "array",
     "description": "Grouped tables: {\"title\": \"Formatlar bo'yicha\", \"table\": \"Reels\", \"group_by\": \"Format\", "
                    "\"metrics\": [{\"column\": \"plays\", \"agg\": \"avg\", \"label\": \"O'rtacha ko'rish\"}, "
-                   "{\"agg\": \"count\", \"label\": \"Soni\"}], \"sort_by\": \"O'rtacha ko'rish\", \"top\": 10}.",
+                   "{\"agg\": \"count\", \"label\": \"Soni\"}], \"sort_by\": \"O'rtacha ko'rish\", \"top\": 10}. "
+                   "Yes/no marks instead of group_by — flags: columns holding ha/yo'q (bor, ●, –, 1, 0): "
+                   "{\"title\": \"Belgi bor / yo'q\", \"table\": \"Videolar\", \"flags\": [\"Hazil\", \"1-soniyada yozuv\"], "
+                   "\"metrics\": [{\"column\": \"Ko'rish\", \"agg\": \"median\"}]} — one row per mark: the metric "
+                   "with it (bor), without it (yo'q), how many rows each, and farq (×). Chart it with "
+                   "{\"summary\": n, \"type\": \"hbar\", \"y\": [\"bor\", \"yo'q\"]}.",
     "items": {"type": "object", "properties": {
         "title": {"type": "string"}, "table": {"type": "string"}, "group_by": {"type": "string"},
+        "flags": {"type": "array", "items": {"type": "string"}}, "label": {"type": "string"},
         "metrics": {"type": "array", "items": {"type": "object", "properties": {
             "column": {"type": "string"}, "agg": {"type": "string", "enum": AGGS}, "label": {"type": "string"},
             "format": {"type": "string", "enum": FORMATS}}}},
@@ -62,6 +68,22 @@ _CHARTS = {
             "name": {"type": "string"}, "values": {"type": "array", "items": {"type": "number"}}}}}}},
 }
 
+_CARDS = {
+    "type": "array",
+    "description": "Video cards (watched Reels): a dark band per group (account), then cards three to a row — "
+                   "the picture (video_watch's first_second_frame), the title as a link, a grey meta line and a few "
+                   "short lines with **bold** labels. Place all with [[cards]] or one account with [[cards:<group>]]; "
+                   "not placed — at the end. highlight: true paints the client's own group in the accent colour. "
+                   "Example: {\"group\": \"rentcar_grand\", \"group_note\": \"32,5 ming obunachi · odatiy video 8,9 ming\", "
+                   "\"image\": \"/opt/data/profiles/analitik/workspace/video_watch/…/first_second.jpg\", "
+                   "\"title\": \"12.12 · 46,6 ming\", \"link\": \"https://www.instagram.com/reel/…\", "
+                   "\"meta\": \"1 847 layk · 37 s\", \"lines\": [\"**1-soniya:** …\", \"**Nima bor:** …\", \"**Olamiz:** …\"]}",
+    "items": {"type": "object", "properties": {
+        "group": {"type": "string"}, "group_note": {"type": "string"}, "highlight": {"type": "boolean"},
+        "image": {"type": "string"}, "title": {"type": "string"}, "link": {"type": "string"},
+        "meta": {"type": "string"}, "lines": {"type": "array", "items": {"type": "string"}}}},
+}
+
 DOCUMENT_CREATE = {
     "name": "document_create",
     "description": (
@@ -70,18 +92,19 @@ DOCUMENT_CREATE = {
         "**bold**). For analysis pass the raw data and let the tool compute: data + derived columns + kpis + "
         "summaries + charts — the tool calculates every number (never compute them yourself), draws the charts "
         "and places them where you write [[kpis]], [[summary:1]], [[chart:1]], [[table:<name>]] in the text "
-        "(KPIs not placed go on top, other items at the end). The result's 'computed' holds the exact numbers — "
-        "quote those. Saved content plans/scripts: use content_export instead. Returns the file path: send it with "
+        "(KPIs not placed go on top, other items at the end). Watched videos: cards + [[cards]]. The result's "
+        "'computed' holds the exact numbers — quote those. Saved content plans/scripts: use content_export instead. Returns the file path: send it with "
         "MEDIA:<path>."
     ),
     "parameters": {
         "type": "object",
         "properties": {
             "format": {"type": "string", "enum": ["docx", "pdf"]},
-            "title": {"type": "string"},
+            "title": {"type": "string", "description": "Short, in the client's language, without the company's name (\"30 kunlik kontent reja\", not \"Orient Rent Car 30 kunlik kontent reja 22.12.2026–20.01.2027\") — the file is named after it and Telegram shows about 30 characters of a file name."},
             "subtitle": {"type": "string", "description": "e.g. client · date · source"},
             "content": {"type": "string", "description": "The report text in Markdown, with [[...]] placeholders. A picture: a line of its own ![caption](/opt/data/…/file.png) — a finished design, a photo the client sent (files under /opt/data; kept in its own proportions)"},
             "data": _DATA, "derived": _DERIVED, "kpis": _KPIS, "summaries": _SUMMARIES, "charts": _CHARTS,
+            "cards": _CARDS,
             "show_tables": {"type": "boolean", "description": "Also print the raw data tables (first 200 rows)"},
             **_STYLE,
         },
@@ -103,7 +126,7 @@ SPREADSHEET_CREATE = {
     "parameters": {
         "type": "object",
         "properties": {
-            "title": {"type": "string"},
+            "title": {"type": "string", "description": "Short, in the client's language, without the company's name (\"30 kunlik kontent reja\", not \"Orient Rent Car 30 kunlik kontent reja 22.12.2026–20.01.2027\") — the file is named after it and Telegram shows about 30 characters of a file name."},
             "subtitle": {"type": "string"},
             "data": _DATA, "derived": _DERIVED, "kpis": _KPIS, "summaries": _SUMMARIES, "charts": _CHARTS,
             "accent_color": _STYLE["accent_color"],
@@ -134,7 +157,7 @@ CONTENT_EXPORT = {
             "script_ids": {"type": "array", "items": {"type": "integer"}},
             "note_ids": {"type": "array", "items": {"type": "integer"}},
             "include_scripts": {"type": "boolean", "description": "Add the plans' scripts (default true)"},
-            "title": {"type": "string"},
+            "title": {"type": "string", "description": "Short, in the client's language, without the company's name (\"30 kunlik kontent reja\", not \"Orient Rent Car 30 kunlik kontent reja 22.12.2026–20.01.2027\") — the file is named after it and Telegram shows about 30 characters of a file name."},
             "columns": {"type": "array", "items": {"type": "string"},
                         "description": "Plan table columns in this order. Fields: date, format, style, pillar, topic, hook, "
                                        "idea, goal, service, cta, status, url, result, notes (or their Uzbek names: "

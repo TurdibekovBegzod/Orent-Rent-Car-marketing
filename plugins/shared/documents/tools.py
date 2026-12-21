@@ -35,12 +35,38 @@ def _embeds(spec: dict, path_stem) -> tuple:
         png = path_stem.parent / f"{path_stem.stem}-chart{n}.png"
         analysis.chart_png(c, tabs, sums, png)
         embeds[f"chart:{n}"] = {"kind": "image", "path": png}
+    embeds.update(_cards(spec))
     for name, t in tabs.items():
         if spec.get("show_tables") or f"[[table:{name}]]" in (spec.get("content") or ""):
             rows = [t["columns"]] + [[analysis.fmt(v) if isinstance(v, (int, float)) else v for v in r]
                                      for r in t["rows"][:200]]
             embeds[f"table:{name}"] = {"kind": "table", "title": name, "rows": rows}
     return tabs, kpis, sums, embeds
+
+
+MAX_CARDS = 90
+
+
+def _cards(spec: dict) -> dict:
+    """Video cards grouped by account, in the order given: [[cards]] places them all, [[cards:<group>]] one group;
+    cards not placed go at the end. A picture outside /opt/data or missing is left out (the card stays)."""
+    groups = {}
+    for c in [c for c in spec.get("cards") or [] if isinstance(c, dict)][:MAX_CARDS]:
+        name = str(c.get("group") or "").strip()
+        g = groups.setdefault(name, {"name": name, "note": "", "highlight": False, "cards": []})
+        g["note"] = g["note"] or str(c.get("group_note") or "").strip()
+        g["highlight"] = g["highlight"] or bool(c.get("highlight"))
+        lines = c.get("lines") or []
+        g["cards"].append({"image": render.image_path(c.get("image")) if c.get("image") else None,
+                           "title": str(c.get("title") or "").strip(), "link": str(c.get("link") or "").strip(),
+                           "meta": str(c.get("meta") or "").strip(),
+                           "lines": [str(x) for x in (lines if isinstance(lines, list) else [lines]) if x]})
+    if not groups:
+        return {}
+    content = spec.get("content") or ""
+    if "[[cards]]" in content or not any(f"[[cards:{name}]]" in content for name in groups):
+        return {"cards": {"kind": "cards", "groups": list(groups.values())}}
+    return {f"cards:{name}": {"kind": "cards", "groups": [g]} for name, g in groups.items()}
 
 
 def _result(path, extra: dict = None) -> str:
@@ -59,20 +85,22 @@ def document_create(args: dict, **kwargs) -> str:
     if fmt not in ("docx", "pdf"):
         return _fail("format: docx or pdf")
     title = str(args.get("title") or "Hujjat")
+    embeds = {}
     try:
         path = render.out_path(title, fmt)
         _, kpis, sums, embeds = _embeds(args, path)
         writer = render.to_docx if fmt == "docx" else render.to_pdf
         writer(title, args.get("content") or "", path, args.get("subtitle"), embeds, _style(args))
-        for e in embeds.values():
-            if e["kind"] == "image":
-                e["path"].unlink(missing_ok=True)
         return _result(path, {"computed": _computed(kpis, sums)} if (kpis or sums) else None)
     except ValueError as exc:
         return _fail(exc)
     except Exception as exc:
-        logger.warning("document_create failed: %s", exc)
-        return _fail(f"Could not create the document: {exc}")
+        logger.warning("document_create failed: %r", exc, exc_info=True)
+        return _fail(f"Could not create the document: {type(exc).__name__}: {exc}")
+    finally:
+        for e in embeds.values():               # chart pictures are inside the file now (or it failed)
+            if e["kind"] == "image":
+                e["path"].unlink(missing_ok=True)
 
 
 def spreadsheet_create(args: dict, **kwargs) -> str:
