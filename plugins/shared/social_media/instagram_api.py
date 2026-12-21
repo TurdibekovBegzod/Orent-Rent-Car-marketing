@@ -666,6 +666,29 @@ DISCOVERY_FIELDS = ("username,name,biography,website,followers_count,follows_cou
                     "media.limit({n}){{caption,like_count,comments_count,view_count,timestamp,media_type,"
                     "media_product_type,permalink}}")
 MAX_DISCOVERY = 10
+PAID_LIKE_SHARE = 5          # likes per 1000 views below 1/5 of the account's organic level ...
+PAID_VIEWS_X = 2             # ... on a post with at least twice its median views → reach bought with ads
+
+
+def _mark_paid_reach(rows: list) -> list:
+    """Meta's like_count leaves out the likes on the promoted copy of a post, while view_count keeps its paid plays
+    (developers.facebook.com/docs/instagram-platform/reference/instagram-media), so a boosted Reel shows many views and
+    very few likes. Marks those rows (paid_reach_likely) and returns them. The organic level is the upper quartile of
+    likes per 1000 views — promoted posts drag the median down. Checked on real accounts 2026-12-21: the flagged Reels
+    had 10-60x more likes on their public page than in the API."""
+    pairs = [(r, r["likes"] * 1000 / r["views"]) for r in rows
+             if isinstance(r.get("views"), int) and r["views"] >= 1000 and isinstance(r.get("likes"), int)]
+    if len(pairs) < 4:
+        return []
+    for r, ratio in pairs:
+        r["likes_per_1000_views"] = round(ratio, 1)
+    ratios = sorted(x for _, x in pairs)
+    organic = ratios[int(len(ratios) * 0.75)]
+    views_median = statistics.median(r["views"] for r, _ in pairs)
+    flagged = [r for r, ratio in pairs if ratio < organic / PAID_LIKE_SHARE and r["views"] >= PAID_VIEWS_X * views_median]
+    for r in flagged:
+        r["paid_reach_likely"] = True
+    return flagged
 
 
 def _discover(api: _Client, name: str, n: int, tz) -> dict:
@@ -687,7 +710,15 @@ def _discover(api: _Client, name: str, n: int, tz) -> dict:
         if isinstance(likes, int) and isinstance(comments, int):
             row["engagement_pct_of_followers"] = _pct(likes + comments, followers, 2)
         rows.append(row)
+    paid = _mark_paid_reach(rows)
     summary = _summary(rows, tz) if rows else {}
+    dates = sorted(r["posted_local"][:10] for r in rows if r.get("posted_local"))
+    if dates:
+        summary["window"] = f"the latest {len(rows)} posts, {dates[0]} – {dates[-1]}"
+    if paid:
+        summary["paid_reach_likely"] = [{"url": r["url"], "date": (r.get("posted_local") or "")[:10],
+                                         "views": r["views"], "likes": r["likes"]} for r in paid]
+        _leave_out_boosted(summary, [r for r in rows if not r.get("paid_reach_likely")])
     for key in ("likes", "comments", "engagement_pct_of_followers"):
         vals = [r[key] for r in rows if isinstance(r.get(key), (int, float))]
         if vals:
@@ -702,6 +733,20 @@ def _discover(api: _Client, name: str, n: int, tz) -> dict:
     if rows:
         out["posts"], out["posts_summary"] = rows, summary
     return out
+
+
+def _leave_out_boosted(summary: dict, organic: list) -> None:
+    """With boosted posts found, median_views and best_by_views become the organic ones — the names an agent reaches
+    for first (2026-12-21: it quoted the median with the paid views); the totals with them get *_with_boosted."""
+    for key in ("median_views", "best_by_views"):
+        if key in summary:
+            summary[f"{key}_with_boosted"] = summary.pop(key)
+    views = [r["views"] for r in organic if isinstance(r.get("views"), int)]
+    if views:
+        summary["median_views"] = round(statistics.median(views), 1)
+    ranked = sorted((r for r in organic if isinstance(r.get("views"), int)), key=lambda r: -r["views"])
+    if len(ranked) >= 4:
+        summary["best_by_views"] = [r["url"] for r in ranked[:3]]
 
 
 def instagram_discovery(args: dict, **kwargs) -> str:
@@ -730,7 +775,15 @@ def instagram_discovery(args: dict, **kwargs) -> str:
         "notes": ["Public numbers only: followers, posts, likes, comments, Reels views. Reach, saves, shares, "
                   "comment texts and stories are the owner's — for comment texts or a personal account use the "
                   "Apify tools (paid); for a video's hook and editing use video_watch.",
-                  "engagement_pct_of_followers = (likes + comments) / followers."]}, ensure_ascii=False)
+                  "engagement_pct_of_followers = (likes + comments) / followers.",
+                  "paid_reach_likely: many views but likes far below the account's usual level — Meta leaves the "
+                  "likes of a promoted post out of these numbers but keeps its paid views, so the post was boosted "
+                  "with ads (around its date). Its views were bought: never explain them by the video, never compare "
+                  "them with our organic numbers. median_views and best_by_views already leave the boosted posts "
+                  "out (the totals with them: *_with_boosted) — learn from and compare those. "
+                  "video_watch shows the public like count — many times the likes here confirms the boost.",
+                  "window: the posts these numbers come from — say it with every median or best number."]},
+                      ensure_ascii=False)
 
 
 # --- Apify guard (content-maker) ---------------------------------------------------

@@ -22,6 +22,7 @@ from .media_dedup import strip_delivered
 
 
 def transform_llm_output(response_text: str = "", **kwargs):
+    uz_ui.expandable_quotes()      # the Telegram adapter may load after register(): patch it before the answer goes out
     text = strip_delivered(response_text) or response_text
     fixed = textfix.fix(text)
     if fixed is not None:

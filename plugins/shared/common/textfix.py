@@ -185,4 +185,6 @@ def fix_args(value):
 
 def transform_llm_output(response_text: str = "", **kwargs):
     """Hermes hook: return the repaired final answer, or None to leave it unchanged."""
+    from . import uz_ui
+    uz_ui.expandable_quotes()      # the Telegram adapter may load after register(): patch it before the answer goes out
     return fix(response_text)

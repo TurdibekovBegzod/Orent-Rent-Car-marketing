@@ -11,10 +11,16 @@ so each profile's gateway gets them (the montajchi plugin did it alone until its
     draws the dangerous-command card — a code block "<tool> (plugin approval rule)", a "reason" label and four buttons
     (once / this chat / always / deny). The user, 2026-12-18: "g'alati oyna, 4 ta tugma — bir marta tasdiq so'rasin".
     Here it is only the summary and two buttons (Tasdiqlash / Bekor qilish, labels in locales/uz.yaml); "this chat"
-    and "always" are never offered, so every boost, pause and post is confirmed on its own."""
+    and "always" are never offered, so every boost, pause and post is confirmed on its own.
+  - the collapsed "Batafsil" block of every answer (SOUL "One shape for every answer"): a Telegram MarkdownV2
+    expandable quote — "**>" opens it, "||" at the end of its last ">" line closes it. Hermes' format_message escapes
+    that closing "||" when it is not on the opening line, so the block never closed (2026-12-21). expandable_quotes()
+    repairs the converted text, and adds the mark when the agent forgot it. The Telegram adapter is imported as
+    hermes_plugins.<slug>.adapter, possibly after this plugin, so the answer hooks call it again until it is found."""
 
 import html
 import re
+import sys
 
 import logging
 from pathlib import Path
@@ -34,6 +40,130 @@ def apply() -> None:
             clarify_tool.RECOMMENDED_LABEL = LABEL
     _image_caption()
     _approval_card()
+    expandable_quotes()
+
+
+_quotes_patched = False
+
+
+def _closed(line: str) -> str:
+    return line if line.endswith("||") and not line.endswith("\\||") else line + "||"
+
+
+def close_expandable(text: str) -> str:
+    """MarkdownV2 text with every expandable quote ("**>" … ">" lines) ending in an unescaped "||"."""
+    lines = (text or "").split("\n")
+    last = None                                   # index of the last line of the open expandable quote
+    for i, line in enumerate(lines):
+        if line.startswith("**>"):
+            if last is not None:
+                lines[last] = _closed(lines[last])
+            last = None if line.endswith("||") and not line.endswith("\\||") else i
+        elif last is not None and line.startswith(">"):
+            if line.endswith("\\|\\|"):
+                lines[i], last = line[:-4] + "||", None
+            elif line.endswith("||") and not line.endswith("\\||"):
+                last = None
+            else:
+                last = i
+        elif last is not None:
+            lines[last], last = _closed(lines[last]), None
+    if last is not None:
+        lines[last] = _closed(lines[last])
+    return "\n".join(lines)
+
+
+LONE_LABEL = re.compile(r"\s*\**\s*batafsil\s*:?\s*\**\s*", re.I)
+LABEL_LINE = re.compile(r"\s*\**\s*batafsil\s*(?::\s*\**|\**\s*:)\s*(\S.*)", re.I)
+
+
+def normalize_expandable(text: str) -> str:
+    """Markdown with every collapsed block in the exact form "**> label" … "> last line||". Agents vary it: a separate
+    "**Batafsil:**" line above the block, "> **Batafsil:" as its first line, "**>" missing while the last line ends
+    with "||" (seen 2026-12-21: the block came out open, with stray "**" and "||"). A quote block is collapsed when it
+    opens with "**>" or ends with "||"; plain "> " quotes stay as they are. Empty lines inside are dropped."""
+    lines, out, i = (text or "").split("\n"), [], 0
+    while i < len(lines):
+        if not lines[i].startswith((">", "**>")):
+            out.append(lines[i])
+            i += 1
+            continue
+        j = i
+        while j < len(lines) and lines[j].startswith((">", "**>")):
+            j += 1
+        block, i = lines[i:j], j
+        block[-1] = re.sub(r"\|\|[\s*]*$", "||", block[-1])        # "…||**": a bold mark left after the end
+        if not (block[0].startswith("**>") or block[-1].rstrip().endswith("||")):
+            out.extend(block)
+            continue
+        body = [re.sub(r"^(\*\*)?>\s?", "", line).rstrip() for line in block]
+        body[-1] = body[-1][:-2].rstrip() if body[-1].endswith("||") else body[-1]
+        body = [b for b in body if b.strip()] or ["Batafsil"]
+        first = re.sub(r"^\*\*(.+?)\*\*", r"\1", body[0].strip())
+        if first.count("**") % 2:         # an odd "**" left from the "**>" marker, at either end
+            first = first[2:].lstrip() if first.startswith("**") else re.sub(r"\*\*\s*$", "", first)
+        body[0] = first
+        label = LABEL_LINE.fullmatch(out[-1]) if out else None
+        if out and LONE_LABEL.fullmatch(out[-1]):
+            out.pop()
+        elif label:                       # "**Batafsil:** what is inside" above the block: that line is its label
+            out.pop()
+            body = ["Batafsil: " + label.group(1).strip("* ")] + body
+        out += ["**> " + body[0]] + ["> " + b for b in body[1:]]
+        out[-1] += "||"
+    return "\n".join(_question_last(out))
+
+
+QUESTION = re.compile(r"\s*\**\s*(savol|вопрос|question)\b", re.I)
+
+
+def _question_last(lines: list) -> list:
+    """The question paragraph written just above a closing collapsed block goes below it: the client reads the
+    question last, under the "Batafsil" tap (2026-12-21: the targetolog put "Savol" before the block)."""
+    end = len(lines)
+    while end and not lines[end - 1].strip():
+        end -= 1
+    if not end or not lines[end - 1].endswith("||"):
+        return lines
+    start = end - 1
+    while not lines[start].startswith("**>"):
+        if start == 0 or not lines[start].startswith(">"):
+            return lines
+        start -= 1
+    stop = start
+    while stop and not lines[stop - 1].strip():
+        stop -= 1
+    first = stop
+    while first and lines[first - 1].strip():
+        first -= 1
+    if first == stop or not QUESTION.match(lines[first]):
+        return lines
+    return lines[:first] + lines[start:end] + [""] + lines[first:stop] + lines[end:]
+
+
+def expandable_quotes() -> bool:
+    """Wrap the Telegram adapter's format_message once it is loaded; True when done."""
+    global _quotes_patched
+    if _quotes_patched:
+        return True
+    for name, mod in list(sys.modules.items()):
+        if mod is None or "telegram" not in name or not name.endswith("adapter"):
+            continue
+        for cls in list(vars(mod).values()):
+            if not (isinstance(cls, type) and "format_message" in vars(cls)
+                    and getattr(cls, "MAX_MESSAGE_LENGTH", 0) == 4096):
+                continue
+            original = cls.format_message
+            if not getattr(original, "uz_ui", False):
+                def format_message(self, content, _original=original):
+                    return close_expandable(_original(self, normalize_expandable(content)))
+
+                format_message.uz_ui = True
+                format_message.__wrapped__ = original
+                cls.format_message = format_message
+                logger.info("expandable quotes: %s.%s.format_message patched", name, cls.__name__)
+            _quotes_patched = True
+    return _quotes_patched
 
 
 def _image_caption() -> None:

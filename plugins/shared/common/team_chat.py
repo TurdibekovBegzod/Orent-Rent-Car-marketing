@@ -23,6 +23,8 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+from . import uz_ui
+
 logger = logging.getLogger(__name__)
 
 DATA = Path("/opt/data")
@@ -172,10 +174,37 @@ def _inline(s: str) -> str:
     return re.sub(r"\[([^\]\n]+)\]\((https?://[^)\s]+)\)", r'<a href="\2">\1</a>', s)
 
 
+QUOTE_LINE = re.compile(r"^(\*\*)?>\s?(.*)$")
+
+
 def _html(text: str) -> str:
-    """Markdown → Telegram HTML: headings and **x** bold, *x* / _x_ italic, `x` code, "- " → "• "."""
-    out, fence = [], False
+    """Markdown → Telegram HTML: headings and **x** bold, *x* / _x_ italic, `x` code, "- " → "• ", and "> " quote
+    lines → <blockquote> ("**>" … "||": the collapsed "Batafsil" block → <blockquote expandable>)."""
+    out, fence, quote = [], False, None          # quote: [expandable, lines] while inside a quote
+    text = uz_ui.normalize_expandable(text)
+
+    def close_quote():
+        if quote:
+            tag = "blockquote expandable" if quote[0] else "blockquote"
+            out.append(f"<{tag}>" + "\n".join(quote[1]) + "</blockquote>")
+
     for line in text.split("\n"):
+        m = None if fence else QUOTE_LINE.match(line)
+        if m:
+            if m.group(1) or quote is None:
+                close_quote()
+                quote = [bool(m.group(1)), []]
+            body = m.group(2)
+            ends = body.endswith("||")
+            body = body[:-2].rstrip() if ends else body
+            quote[1].append(_inline(re.sub(r"^(\s*)[-*+]\s+", r"\1• ", html.escape(body, quote=False))))
+            if ends:
+                close_quote()
+                quote = None
+            continue
+        if quote is not None:
+            close_quote()
+            quote = None
         if line.lstrip().startswith("```"):
             fence = not fence
             continue
@@ -193,6 +222,7 @@ def _html(text: str) -> str:
         else:
             s = _inline(re.sub(r"^(\s*)[-*+]\s+", r"\1• ", s))
             out.append(re.sub(r"^([^\W\d][\w ʻ’'‘-]{1,28}):(?=\s)", r"<b>\1:</b>", s))   # "Tavsiya:" label
+    close_quote()
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
 
 
@@ -216,7 +246,7 @@ def _parts(text: str) -> list:
 
 def plain(text: str) -> str:
     """The Telegram-ready text without HTML tags — the fallback when Telegram refuses the formatting."""
-    return html.unescape(re.sub(r"</?(b|i|code|a)( [^>]*)?>", "", text))
+    return html.unescape(re.sub(r"</?(b|i|code|a|blockquote)( [^>]*)?>", "", text))
 
 
 def _unlink(text: str) -> str:

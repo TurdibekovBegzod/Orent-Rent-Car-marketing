@@ -29,7 +29,7 @@ The `youtube-content` skill and `fetch_transcript.py` don't work on this server 
 | A YouTube playlist | `video_watch` → the video list, then the needed ones one by one |
 | `video_watch` couldn't download it (YouTube blocks the server, longer than 10 minutes) | `video_study` — Gemini watches the link itself → `references/video-study.md` |
 | **The team's own connected account** — statistics, audit, its posts' results, comments | `instagram_insights` (official API, free, full) → the `instagram-analytics` skill; never the Apify tools for it |
-| Another account: who, followers, bio, its posts and best Reels | `instagram_discovery` (official, free, up to 10 at once; business and creator accounts) |
+| Another account: who, followers, bio, its posts and best Reels | `instagram_discovery` (official, free, up to 10 at once; business and creator accounts). Its `paid_reach_likely` posts were boosted with ads — their views were bought: `median_views` and `best_by_views` already leave them out — learn from those, never explain a boosted post's views by its idea; usernames only exact — find unknown ones with `web_search` first |
 | An account `instagram_discovery` doesn't find (personal, private), comment texts, shares | `instagram_profile` / `instagram_posts` / `instagram_reels` (Apify, paid) |
 | A YouTube channel / search by topic | `youtube_channel` (`sort: popular`) / `youtube_search` |
 

@@ -23,22 +23,32 @@ The answer is in the client's language (SOUL language rule). Two parts — do on
 ## 0. Who the competitors are — before any paid call
 
 `instagram_discovery` is free (business and creator accounts); Apify charges per result (`instagram_profile` / `_posts` / `_reels`, `meta_ads` ~$0.006 per ad).
-1. `content_find kind: note, note_kind: competitor, client: …` — the saved competitors with their Instagram, Facebook page and `page_id`. Known → go straight to the part asked.
+1. `content_find kind: note, note_kind: competitor, client: …` — the saved competitors with their Instagram, Facebook page and `page_id`. Known → go straight to the part asked. Read the earlier findings in the note too: an account found in an earlier analysis (a big local account, the closest premium rival) stays on the list — cover it, or ask once whether to drop it; never forget it silently.
 2. Nothing saved and the task names none — ask the client **everything in one message**: the competitors' names, their Instagram / Facebook pages or website, the country and city, the category, and what to learn (content, offers, creatives, CTAs, prices). Then stop — no paid call in the same turn, even if `clarify` returns nothing.
 3. "O'zing top" / only a category ("noutbuk do'konlari, Toshkent"): ask only what is missing (country/city, 1-2 words customers use, in their language), then one `meta_ads(query)` — its `pages` show who advertises in the niche; list them (name, link, ads found, running since) and ask which are the competitors. Don't search again with other words.
 4. Save the competitors the client named or confirmed: `content_note_save` (`kind: competitor`, `client`, title "Raqobatchilar: <client>") — per competitor: name, Instagram, Facebook page + `page_id`, category, city. Update the same note every time.
 5. Kanban / cron with nobody to ask: use the note and the task body; if neither names a competitor — `kanban_block` with the questions (cron: say there is no competitor list and stop). Never search blindly.
+6. Accounts of a city or country whose usernames you don't know (a foreign market): `instagram_discovery` needs exact usernames — find them first with `web_search` (`site:instagram.com rent a car <city>`, the local words), then check them. None found → "akkaunt nomini topa olmadim", never "topilmadi" or "yo'q".
 
 ## 1. Their content — accounts, posts, Reels
 
-1. `instagram_discovery` (free, up to 10 at once, `posts: 12`) — who they are, followers, bio, link, the latest posts with likes, comments and Reels views, medians, engagement per follower, posts per week, the best posts.
-2. Apify only for what it can't give: an account it doesn't find (personal or private) → `instagram_profile` / `instagram_reels`; the customers' own words → `instagram_posts` with `comments: 10` (`limit: 12`, `skip_pinned: true`). Say that these are paid.
-3. Sort by `views` (photos: likes + comments), relative to followers: the best 3, the weakest 1-2.
-4. Watch the best 3 with `video_watch` (default, deep — `video-deep-analysis`), the weak ones with `analysis: "basic"`.
+1. `instagram_discovery` (free, up to 10 at once, `posts: 12`; `posts: 30` when the best videos are asked) — who they are, followers, bio, link, the latest posts with likes, comments and Reels views, medians, engagement per follower, posts per week, the best posts, the `window` and the boosted posts (`paid_reach_likely`).
+2. Apify only for what it can't give: an account it doesn't find (personal or private) → `instagram_profile` / `instagram_reels`; the customers' own words → `instagram_posts` with `comments: 10` (`limit: 12`, `skip_pinned: true`). Say that these are paid. Without `APIFY_TOKEN` these tools fail — then don't offer them.
+3. Take out the `paid_reach_likely` posts, then sort by `views` (photos: likes + comments), relative to followers: the best 3 are `best_by_views` (boosted posts already left out), the weakest 1-2.
+4. Watch the best 3 with `video_watch` (default, deep — `video-deep-analysis`), the weak ones with `analysis: "basic"`. Its public like count 3+ times the discovery likes → that post was boosted too: move it out of the best and take the next organic one — never keep a post you call "maybe boosted" in the best list.
 5. Conclusion: which topics, formats and hooks work repeatedly; how often they post; collabs (`coauthors`). From a recurring pattern, not from a single video.
 6. Against the client (when asked or useful): the own numbers from the `account_audit` note or `instagram_insights` — plays relative to followers on both sides.
 
 YouTube competitors: `youtube_channel` (`kind: shorts`/`videos`, `sort: popular`) → `video_watch` the best ones.
+
+## Numbers you can stand behind — check before any conclusion
+
+1. **Bought reach is not content.** A `paid_reach_likely` post was boosted with ads: Meta counts its paid views but leaves out the likes of the promoted copy, so it shows huge views and a few likes. It answers "do they advertise?" (yes, around its date) and never "what works": don't explain its views by the hook or the idea, don't list it among the best. Name the boosted ones in one line ("reklama qilingan: 3 ta Reels, 23–27.11").
+2. **"Do they advertise?" — evidence, never a guess either way.** `meta_ads` results when it works; otherwise the boosted posts and their dates — that is proof from Meta's own numbers, not a hint: write "reklama qilgan (23–27.11)" plainly, and only whether they advertise *today* needs the Ad Library; otherwise "bilmayman". Never conclude "raqobatchilar xalaqit bermaydi", "ularda Direct yo'q" or a cost comparison without data. When `meta_ads` can't run (no `APIFY_TOKEN`), say so once and give the free way in one line: facebook.com/ads/library → Mamlakat: O'zbekiston → Barcha reklamalar → the brand's name — every active ad with its start date.
+3. **One window, said out loud.** Every median, best or max comes with its `window` ("oxirgi 30 post, 12.09–20.12"). A number from another window in the same conversation — name both windows, so 46K and 712K never look like a contradiction.
+4. **Like with like.** Compare our organic numbers (`instagram_insights` or the `account_audit` note) with their `median_views` (boosted posts already left out; never the `*_with_boosted` totals), both per follower — never their paid views with our organic ones. "Eng kuchli raqib" only from organic views, followers and posting together.
+5. **Exactly what was asked.** N videos per competitor → N for every competitor named (fewer only if they don't exist — say so). "Yangi / oxirgi" = the last 60 days; a competitor with none — say that and give its newest one, not its old hits. The count in your summary and `metadata.text` matches what the answer shows.
+6. **Check against demand.** Before advice on positioning or a "faqat bizda" angle, check what customers ask for (the client profile: rentals, lead-form answers; the `audience_insights` note). A segment customers don't ask for is not an opening, even if no competitor is there.
 
 ## 2. Their ads — why they keep running them (`meta_ads`)
 
@@ -57,7 +67,29 @@ Meta does not publish results, targeting or budgets outside the EU — you work 
 
 ## The answer
 
-Item labels (in Uzbek; translate for another language):
+In the SOUL's "One shape for every answer": **Javob** answers the question asked with the finding itself ("Grand noyabrda reklama qilgan: 23–27.11 da 4 ta Reels; Caravan avgustdan beri yo'q"), never with what failed — the Ad Library gap and the free way go into Batafsil; **Asosiy** — one line per competitor; asked videos — one line each (date, views, link, the reason in a few words), their descriptions in Batafsil; **Tavsiyam** — the technique to test first; everything below goes into **Batafsil**, which ends with one line naming every other competitor in the notes this answer didn't cover, each by its username with a few words on why it matters ("Eslatmalarda yana: @a (premium, narxni ochiq yozadi), @b (aeroport transfer) — ular ham kerak bo'lsa ayting") — never "va boshqalar". The shape, for "reklama qilyaptimi? 3 tadan eng yaxshi videosi":
+
+```
+**Javob:** Grand reklama qilgan: 23–27.11 da 4 ta Reels, undan keyin belgi yo'q. Caravan 22.08 dan beri reklama qilmagan, City'da belgi yo'q.
+
+**Asosiy:**
+- Grand — eng faol: haftasiga 3 post, mediana 23K ko'rish (reklamasiz, oxirgi 30 post)
+- Caravan — deyarli to'xtagan: 60 kunda 1 ta Reels
+- City — 50K obunachi, lekin mediana 1,1K ko'rish
+
+**Eng yaxshi videolar (22.10–21.12, reklamasiz):**
+- Grand: [28.10 · 712K](link) bonus zinasi · [12.12 · 46K](link) narx ekranda · [10.12 · 37K](link) kalit o'yini
+- Caravan: faqat [3.12 · 2,6K](link)
+- City: [2.11 · 2,7K](link) · [8.12 · 2,1K](link) · [23.11 · 1,2K](link)
+
+**Tavsiyam:** Gentra/Onix/Malibu yonida, ekranda narx bilan Reels — content-maker'ga.
+
+**> Batafsil: har video nima uchun ishlagan, usul, cheklovlar
+> …
+> Eslatmalarda yana: @a (…), @b (…) — ular ham kerak bo'lsa ayting||
+
+**Savol:** <one question with its options>
+``` Item labels (in Uzbek; translate for another language):
 - **Kim** — per competitor: page, followers, how often they post, how many active ads.
 - **Kontentida nima ishlayapti** — topics, formats, hooks that repeat, with links and numbers.
 - **Reklamalari** — the longest-running ads, their offers, hooks, formats, CTAs; for each top ad the signals and why it most likely brings leads; the limits ("bular signallar, natija raqamlari emas").

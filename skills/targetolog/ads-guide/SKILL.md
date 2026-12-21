@@ -1,7 +1,7 @@
 ---
 name: ads-guide
-description: "Guiding the client through Meta ads when they ask — including how to do it step by step in Telegram (sending a location pin, a video as a file, what to write, what the agent asks, the confirm buttons): which ad types (goals) we can launch and how they differ (reach vs impressions, ThruPlay vs 2-second views, Direct vs lead form…), which one fits their aim, what each costs on this account, where the ad can be shown (point + radius, city, region, country), what the client must decide, and what can go wrong. Teaching and choosing — not launching."
-version: 1.0.0
+description: "Guiding the client through Meta ads when they ask — including how to do it step by step in Telegram (sending a location pin, a video as a file, what to write, what the agent asks, the confirm buttons): which ad types (goals) we can launch and how they differ (reach vs impressions, ThruPlay vs 2-second views, Direct vs lead form…), retargeting (qayta ko'rsatish: who can be shown the ad again, which audience the agent makes itself and which the client makes in Ads Manager, ready messages per goal), which one fits their aim, what each costs on this account, where the ad can be shown (point + radius, city, region, country), what the client must decide, and what can go wrong. Teaching and choosing — not launching."
+version: 1.1.0
 author: Marketolog
 metadata:
   hermes:
@@ -16,6 +16,7 @@ metadata:
 - "Qanday reklama turlari bor?", "yana qanaqa target yoqa olasan?", "farqi nima?", "reach bilan impressions farqi", "lead forma nima?", "menga qaysi biri to'g'ri keladi?", "qanday ishlaydi?".
 - The client is unsure what to ask for — before `ads-launch`, help them choose; then prepare the ad with `ads-launch`.
 - "Qanday yoqaman?", "nima yuboray?", "lokatsiyani qanday tashlayman?" — the Telegram steps below.
+- "Retarget qanday yoqiladi?", "bizni ko'rganlarga qayta ko'rsat", "issiq auditoriya", "formani ochib ketganlarga" — the Retargeting section below.
 - Not for results of running ads (that is `ads-analysis`).
 
 ## How to answer
@@ -45,7 +46,7 @@ metadata:
 
 Reach vs impressions in one line: reach — "ko'proq odam bir marta", impressions — "kamroq odam ko'p marta". ThruPlay vs 2 s: ThruPlay — chindan ko'rganlar, qimmatroq; 2 s — ko'p va arzon, lekin yuzaki.
 
-**🎯 Qayta ko'rsatish (retargeting)** — har qanday maqsadga qo'shiladi: reklama FAQAT sizni allaqachon biladiganlarga chiqadi (Meta yangi odam qidirmaydi). Kimga: `engaged` — like, izoh, saqlash yoki Direct qilganlar (standart); `all` — har qanday ta'sir; `visited` — profilga kirganlar; `messaged` — Direct'ga yozganlar; `saved` — postni saqlaganlar; muddat 30 / 60 / 90 / 180 / 365 kun (standart 90). Yoki kabinetdagi tayyor auditoriya (`ads_audiences`: mijozlar ro'yxati, o'xshash auditoriya). Eng yaxshisi: Direct xabar yoki lid forma + butun shahar / viloyat. Auditoriya 1000 kishidan kam bo'lsa Meta ko'rsatmasligi mumkin. Telegram'da: "Sportcar Reels'ini oxirgi 90 kunda profil bilan muloqot qilganlarga, Direct uchun, kuniga 3$, 5 kun".
+**🎯 Qayta ko'rsatish (retargeting)** — alohida maqsad emas, har qanday maqsadga qo'shiladi: reklama FAQAT sizni allaqachon biladiganlarga chiqadi. To'liq tushuntirish va namunalar — "Retargeting" bo'limida pastda.
 
 **Nimadan tuziladi:** profildagi post yoki Reels (boost); yoki mijoz yuborgan video / rasm — profilga joylanmaydi (yashirin reklama). Video maqsadlari faqat video bilan.
 
@@ -91,6 +92,46 @@ Per goal, what changes in step 4:
 - `profile_visits`, `engagement`, `reach`, `impressions`, `ad_recall`: faqat post, joy va pul.
 - `video_views`, `video_views_2s`: faqat video (Reels yoki video fayl).
 
+## Retargeting — qayta ko'rsatish
+
+When the client asks how retargeting works or how to launch it, teach it in this order, short, in plain Uzbek. First call `ads_audiences` once, so you name the account's **real** audiences with their sizes instead of examples.
+
+**1. The idea in two lines.** Retarget alohida reklama turi emas: maqsad o'sha-o'sha (lid forma, Direct, sayt), faqat **"Kimga"** o'zgaradi — yangi odamlar o'rniga sizni allaqachon ko'rgan odamlar. Use the client's own comparison:
+- Lid forma — formani aytasiz; sayt — linkni tashlaysiz; **retarget — auditoriyani aytasiz** ("kimga qayta ko'rsatamiz").
+
+**2. Whom we can show it again, and who makes that audience:**
+- **Instagram profil auditoriyasi — men o'zim yarataman** (`retarget`): `engaged` — like, izoh, saqlash, Direct qilganlar (standart); `visited` — profilga kirganlar; `messaged` — Direct'ga yozganlar; `saved` — postni saqlaganlar; `all` — har qanday ta'sir. Muddat 30 / 60 / 90 / 180 / 365 kun (standart 90). Yaqinroq muddat — issiqroq, lekin kichikroq.
+- **Kabinetdagi tayyor auditoriya — nomini aytsangiz ishlataman** (`audience_ids`): mijozlar telefon ro'yxati, video ko'rganlar, Direct'ga yozganlar va hokazo — `ads_audiences` ro'yxatidagilar. Name the ready ones from that list, biggest usable first, with their size; say which ones Meta marks too small.
+- **Lid formani ochib, yubormaganlar** — eng issiq auditoriya, lekin uni men yarata olmayman: mijoz Ads Manager'da bir marta yaratadi (qadamlar pastda), keyin nomini aytsa men ishlataman.
+- **Saytga kirganlar** — saytda Meta Pixel bo'lishi shart. `ads_audiences`'da sayt auditoriyasi bo'lmasa: "avval saytga Pixel o'rnatish kerak (WordPress'da Meta Pixel plagini yoki Google Tag Manager), keyin 1–2 hafta tashrifchilar yig'iladi". Never promise a website retarget without a website audience.
+- **Mijozlar ro'yxati** (CRM'dagi telefonlar) — Ads Manager → Customer list, CSV yuklanadi; keyin nomi bilan ishlataman. Foydasi: eski mijozlarga yangi taklif, yoki ularni reklamadan chiqarib tashlash.
+- **"Похожая аудитория" (lookalike) retarget emas** — bu sizga o'xshash *yangi* odamlar. If the client calls it retarget, say the difference in one line.
+
+**3. Ready messages to copy — one per goal** (adapt the post, audience, city and money to what the client said; offer the one that fits their aim first):
+> Lid forma: "Sportcar Reels'ini lid forma bilan, oxirgi 90 kunda profil bilan muloqot qilganlarga, Toshkent shahri, kuniga 4$, 5 kun"
+> Direct: "Malibu videosini oxirgi 30 kunda Direct'ga yozganlarga qayta ko'rsat, Direct xabar uchun, butun Toshkent, kuniga 3$, 4 kun"
+> Sayt: "‹saytingiz havolasi›ga, profilga oxirgi 60 kunda kirganlarga, kuniga 3$, 5 kun"
+> Tayyor auditoriya: "«СРМ база» auditoriyasiga yangi yil aksiyasi Reels'ini Direct uchun ko'rsat, kuniga 2$, 7 kun"
+> Ads Manager'da yaratilgandan keyin: "«Lid forma · ochib yubormagan · 30 kun» auditoriyasiga lid forma reklamasi, kuniga 3$, 5 kun"
+
+Then — inside Batafsil, not in the visible part — say what happens, as in the Telegram steps: you ask only what is missing (post, goal, audience, city, money), the ad is prepared paused, Advantage+ is switched off so it goes **only** to that audience, and the client starts it with the button.
+
+**4. When the audience must be made by hand — Ads Manager steps** (give them only for the audience the client needs; Russian Ads Manager names in brackets):
+1. Ads Manager → ☰ → **Audiences** (Аудитории) → **Create audience** (Создать аудиторию) → **Custom audience** (Индивидуально настроенная аудитория).
+2. Manba: **Instant form** (Моментальная форма) — "opened but didn't submit" / "submitted"; **Website** — Pixel kerak; **Customer list** — CSV; **Video** — 25 / 50 / 75 / 95% ko'rganlar; **Instagram account** — buni men o'zim ham qila olaman.
+3. Muddatni tanlang (lid forma uchun 30–90 kun) va aniq nom bering: "Lid forma · ochib yubormagan · 30 kun". Meta 1–2 soatda to'ldiradi.
+4. Shu yerga nomini yozing — reklamani men tayyorlayman. O'zingiz yoqsangiz: ad set → Audience → Advantage+ auditoriyani o'chirib, original sozlamalarga o'ting → Custom audiences → shu auditoriya. Advantage+ yoqiq qolsa, Meta auditoriyani faqat "maslahat" deb oladi va yangi odamlarga ham ko'rsatadi.
+5. **Exclude** (chiqarib tashlash): formani yuborganlar va mijozlar ro'yxati — bir odamga qayta pul to'lamaslik uchun. Buni hozircha faqat Ads Manager'da qilsa bo'ladi.
+
+**5. Advice for a retarget ad** (one or two lines, only what fits):
+- Matn boshqacha: bu odamlar sizni biladi — tanishtiruv emas, to'g'ridan-to'g'ri taklif: aniq narx, chegirma yoki bonus, muddat ("faqat shu hafta"), mijoz fikri.
+- Byudjet kichik: auditoriya kichik, kuniga 2–5$ yetadi.
+- Chastota (bir odamga necha marta): 2–4 normal; 6 dan oshsa reklama zeriktiradi — yangi video kerak (`ads-analysis`).
+- Auditoriya 1000 kishidan kam bo'lsa Meta deyarli ko'rsatmaydi — muddatni uzaytiring yoki ikkita auditoriyani birga oling.
+- Butun shahar yoki viloyat bilan — kichik radius auditoriyani yana toraytiradi.
+
+**What you cannot do — say it plainly, never pretend:** create a lead-form, website, video or customer-list audience; exclude an audience; install the Pixel. For those give the Ads Manager steps above, then use the audience by its name.
+
 ## Warnings — the tools check the settings for you
 
 `ads_check` and `ads_boost_prepare` return `warnings` when a setting doesn't fit the goal or the place: a radius under 3 km; a pin more than 60 km from Tashkent ("filial shu yerdami?"); impressions over a wide area; brand recall on a small budget; a Direct / lead / link goal under 2$ a day or under 3 days; retargeting with a small radius, a tiny audience (under 1000) or an awareness goal. Show every warning to the client **before** they confirm, in plain words, and ask: keep it or change it. Never hide one and never "fix" the client's setting silently.
@@ -109,4 +150,5 @@ Per goal, what changes in step 4:
 ## Never
 
 - Promise results ("100 ta lid bo'ladi") — only this account's past numbers, marked "taxmin".
+- Put a made-up price, site, audience or targeting in an example: a price only from the client's own price list or brief (`content_find`), otherwise "‹narx›"; the site only as the client gives it in this chat — otherwise "‹saytingiz havolasi›" and ask (an address in your notes may be an internal system, not the shop's public site); audiences only from `ads_audiences` or the kinds in "Retargeting". Meta cannot target "wrote but did not rent" or any other CRM state — that needs a customer list made by hand.
 - Launch or pause from this skill — preparing is `ads-launch`, starting and stopping are the client's buttons.
