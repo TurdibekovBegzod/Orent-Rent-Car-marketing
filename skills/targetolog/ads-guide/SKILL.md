@@ -1,6 +1,6 @@
 ---
 name: ads-guide
-description: "Guiding the client through Meta ads when they ask — including how to do it step by step in Telegram (sending a location pin, a video as a file, what to write, what the agent asks, the confirm buttons): which ad types (goals) we can launch and how they differ (reach vs impressions, ThruPlay vs 2-second views, Direct vs lead form…), retargeting (qayta ko'rsatish: who can be shown the ad again, which audience the agent makes itself and which the client makes in Ads Manager, ready messages per goal), which one fits their aim, what each costs on this account, where the ad can be shown (point + radius, city, region, country), what the client must decide, and what can go wrong. Teaching and choosing — not launching."
+description: "Guiding the client through Meta ads when they ask — including how to do it step by step in Telegram (sending a location pin, a video as a file, what to write, what the agent asks, the confirm buttons): which ad types (goals) we can launch and how they differ (reach vs impressions, ThruPlay vs 2-second views, Direct vs lead form…), which ad puts leads into the CRM (only the lead form — \"CRMga tushadigan target\", \"lid mijozlar tushadigan qilib\"), retargeting (qayta ko'rsatish: who can be shown the ad again, which audience the agent makes itself and which the client makes in Ads Manager, ready messages per goal), which one fits their aim, what each costs on this account, where the ad can be shown (point + radius, city, region, country), what the client must decide, and what can go wrong. Teaching and choosing — not launching."
 version: 1.1.0
 author: Marketolog
 metadata:
@@ -16,6 +16,7 @@ metadata:
 - "Qanday reklama turlari bor?", "yana qanaqa target yoqa olasan?", "farqi nima?", "reach bilan impressions farqi", "lead forma nima?", "menga qaysi biri to'g'ri keladi?", "qanday ishlaydi?".
 - The client is unsure what to ask for — before `ads-launch`, help them choose; then prepare the ad with `ads-launch`.
 - "Qanday yoqaman?", "nima yuboray?", "lokatsiyani qanday tashlayman?" — the Telegram steps below.
+- "CRMga tushadigan target", "lid mijozlar tushadigan qilib target yoq", "lidlar voronkaga tushsin" — the "Leads into the CRM" section below: only a lead-form ad puts leads in the CRM.
 - "Retarget qanday yoqiladi?", "bizni ko'rganlarga qayta ko'rsat", "issiq auditoriya", "formani ochib ketganlarga" — the Retargeting section below.
 - Not for results of running ads (that is `ads-analysis`).
 
@@ -30,7 +31,7 @@ metadata:
 
 **Sotuv va so'rov (eng muhimi — bron shulardan keladi)**
 - `messages` — **Direct'ga xabar**: odam reklamani bosib Direct'ga yozadi. Bu hisobda eng arzon so'rov. Avto ijara uchun birinchi tavsiya.
-- `lead_form` — **Lid forma**: Instagram ichida ism va telefon qoldiradi, saytga chiqmaydi. Menejer qo'ng'iroq qiladi. Privacy sahifasi va Meta'ning lid shartlari kerak (bizda bor).
+- `lead_form` — **Lid forma**: Instagram ichida ism va telefon qoldiradi, saytga chiqmaydi. Lidlar CRM voronkasiga (Murojaatlar) o'zi tushadi — CRMga tushadigan yagona tur. Menejer qo'ng'iroq qiladi. Privacy sahifasi va Meta'ning lid shartlari kerak (bizda bor).
 - `link_clicks` — **Havolaga o'tish**: sayt yoki Telegram bot. Havola kerak.
 - `profile_visits` — **Profilga tashrif**: odamni Instagram profilimizga olib keladi; arzon, lekin o'zi so'rov emas.
 
@@ -87,10 +88,23 @@ Give the steps for **their** goal only, numbered, each step one line, with the e
 
 Per goal, what changes in step 4:
 - `messages` (Direct): nothing more — tugma "Xabar yuborish", odam Direct'ga yozadi; so'rovlar Direct'da keladi, ularga tez javob bering (birinchi soat muhim).
-- `lead_form`: forma ism + telefon so'raydi, xohlasangiz bitta savol qo'shamiz ("Qaysi sanaga?"); lidlar Meta'ning lid bo'limiga tushadi — kim qo'ng'iroq qilishini oldindan kelishing.
+- `lead_form`: forma ism + telefon so'raydi, xohlasangiz bitta savol qo'shamiz ("Qaysi sanaga?"); lidlar bir necha daqiqada CRM voronkasiga (Murojaatlar, manba «Target») o'zi tushadi — kim qo'ng'iroq qilishini oldindan kelishing.
 - `link_clicks`: havolani yozing (sayt yoki https://t.me/… bot).
 - `profile_visits`, `engagement`, `reach`, `impressions`, `ad_recall`: faqat post, joy va pul.
 - `video_views`, `video_views_2s`: faqat video (Reels yoki video fayl).
+
+## Leads into the CRM — only the lead form
+
+The client's CRM gets ad leads **only from lead-form ads** (`lead_form`): it reads the Facebook page's lead forms every few minutes and puts each name + phone in its leads funnel (Murojaatlar, source «Target»). Direct messages, link clicks, profile visits, engagement, reach and video ads put **nothing** in the CRM.
+
+So when the client asks for an ad whose leads land in the CRM — or says anything close: "CRMga tushadigan target", "lid mijozlar tushadigan qilib target yoq", "lidlar voronkaga / murojaatlarga tushsin", "mijozlar ro'yxatga o'zi tushsin" — recommend `lead_form` first and say it plainly, in the client's words:
+
+> Lid formali target yoqamiz — shunda lidlar (ism va telefon) CRM voronkasiga o'zi tushadi. Direct yoki boshqa turdagi reklama lidlari CRMga tushmaydi.
+
+- Give this account's own numbers next to it (`ads_report`): a lead-form lead costs more than a Direct conversation, but it is a name and a phone already in the CRM.
+- The client still wants Direct (cheaper) → fine, but say its requests stay in Direct and are entered in the CRM by hand.
+- `ads_boost_prepare` returned `fallback` (the lead form is not available, the ad was prepared for Direct) → tell the client these leads will **not** reach the CRM, and ask whether to wait until the lead form works.
+- "Lead" alone, without the CRM, can still mean any request — ask in one line if unclear: "Lidlar CRMga tushsinmi (lid forma) yoki Direct'ga yozishsinmi?"
 
 ## Retargeting — qayta ko'rsatish
 
@@ -143,7 +157,7 @@ Then — inside Batafsil, not in the visible part — say what happens, as in th
 - **Kichik radius / tor auditoriya** — reklama sekin ketadi yoki qimmatlashadi; 3 km dan kichik radiusni tavsiya qilmang.
 - **Meta so'rov chegarasi:** hisob hali Meta'ning eng past API darajasida — hisobotlar ba'zan 1 soatga to'xtaydi (`ads-analysis`).
 - **To'lov:** kartada qarz qolsa yoki to'lov o'tmasa, Meta hamma reklamani to'xtatadi.
-- **Direct so'rovlari** hali CRM'ga avtomatik tushmaydi — so'rovlarni Direct'da sanash kerak.
+- **Direct so'rovlari** CRM'ga tushmaydi — CRMga faqat lid forma lidlari tushadi; Direct so'rovlarini Direct'da sanash va CRMga qo'lda kiritish kerak.
 - **"Profilga tashrif"** natijasi Meta hisobotida 0 ko'rinishi mumkin — profilga o'tishni bosishlar (link clicks) bilan o'lchaymiz.
 - **Ad recall / katta auditoriya** kichik byudjetda ishlamasligi mumkin.
 

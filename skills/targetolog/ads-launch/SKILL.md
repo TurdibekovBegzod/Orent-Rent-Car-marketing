@@ -65,7 +65,8 @@ Can't be boosted: posts with copyrighted music or interactive stickers; the tool
 
 | The client wants | goal | What one result is |
 |---|---|---|
-| Leads, sales conversations, "Direct'ga yozishsin" | `messages` | a Direct conversation started — only if someone answers Direct fast |
+| Leads that land in the CRM ("CRMga tushsin", "lid mijozlar tushadigan qilib") — the only goal whose leads reach the CRM; say so | `lead_form` (+ `form_question`) | a filled form, in the CRM's leads funnel within minutes |
+| Sales conversations, "Direct'ga yozishsin" (not in the CRM) | `messages` | a Direct conversation started — only if someone answers Direct fast |
 | Followers, a warm audience, getting known | `profile_visits` | a profile visit |
 | Social proof on a key post (many likes / comments), the cheapest reach of an idea | `engagement` | a like, comment, save or share |
 | People to the company's Telegram bot or site | `link_clicks` + `link` (the bot's https://t.me/… link or the site's address) | a link click |
