@@ -1,8 +1,9 @@
 """Ads for the team's client — ads_boost_prepare (targetolog) and ads_activate (Marketolog, the targetolog's own bot).
 
 prepare: what the ad shows — the client's own Instagram post (link, shortcode or id) or a video / picture file the
-client sent (uploaded to the ad account, never posted to the profile: creative.py) — → campaign → ad set → creative →
-ad, ALL PAUSED. Goals (GOALS): Direct messages, profile visits, post engagement, clicks to a link (the shop's Telegram
+client sent (uploaded to the ad account, never posted to the profile: creative.py) — and every setting, checked with
+Meta's own validation and kept as a PLAN: no campaign, ad set, ad, form or audience is made (2026-12-22: "ha demasa
+kampaniya ham yaratmasin"). Goals (GOALS): Direct messages, profile visits, post engagement, clicks to a link (the shop's Telegram
 bot, a site), reach, video views (ThruPlay), a lead form (name + phone on Meta's instant form; while the token lacks
 the lead permissions or the page has not accepted the Lead Ads terms it falls back to Direct messages and says why).
 Places: countries, cities (+ radius) or a point
@@ -15,7 +16,14 @@ never start spending:
      go through the "smart" LLM approver; no answer, cron and one-shot sessions fail closed);
   2. post_approval_response records the user's tap for exactly this boost (once / session / always); the handler
      refuses without that record from the last 15 minutes — auto-approved paths (yolo, approve-modes) leave none.
-discard: deletes the paused campaign — no approval, nothing is spent."""
+After the tap the campaign → ad set → creative → ad are made (_make) and read back from Meta (the budget, the
+post, a retargeting audience not widened); at any failure what was made is deleted. Whether it is then switched on is the
+user's own word, never the model's guess (2026-12-24: "paused yoki active holatda ishlashini userni o'zi aytadi"):
+ads_activate takes `start` — "active" (made and switched on) or "paused" (made with the campaign, the ad set and the ad
+all PAUSED; it stays so until the user asks to switch it on, which is another ads_activate with another tap). The button
+names the choice and a tap counts only for the choice it was shown for (_approvals is keyed boost_id:start). A boost
+that already has its paused campaign is compared with its payload.snapshot (verify_before_start) before it is switched on.
+discard: drops the plan (deletes the paused campaign of an old one) — no approval, nothing is spent."""
 
 import json
 import os
@@ -217,7 +225,8 @@ def _targeting(a: dict, geo: dict, placements: list, custom: list | None = None,
             t["facebook_positions"] = [POSITIONS[p][1] for p in chosen]
     if custom:     # retargeting: only these people — Advantage+ would treat the audience as a hint and go wider
         t.update(custom_audiences=custom, age_min=max(18, min(int(a.get("age_min") or 18), 65)),
-                 targeting_automation={"advantage_audience": 0})
+                 targeting_automation={"advantage_audience": 0},
+                 targeting_relaxation_types={"lookalike": 0, "custom_audience": 0})   # left out, Meta turns it on
         if a.get("age_max"):
             t["age_max"] = max(t["age_min"], min(int(a["age_max"]), 65))
         return t, custom_text + " · faqat shu odamlar" 
@@ -240,18 +249,46 @@ def _cleanup(ids: dict) -> list:
     for key in ("campaign_id", "creative_id"):          # deleting the campaign removes its ad set and ad
         if ids.get(key):
             try:
-                api.delete(ids[key])
+                api.patient(api.delete, ids[key], until=time.time() + 330)      # never leave a campaign for a full limit
             except api.ApiError as exc:
                 errors.append(f"{key} {ids[key]}: {exc}")
     return errors
 
 
-def summary(p: dict) -> str:
+STARTS = ("active", "paused")
+BUTTON = {   # (the plan has no campaign yet, start) → the button's first and last line
+    (True, "active"): ("Kampaniyani yaratish va YOQISH",
+                       "Tasdiqlasangiz, kampaniya yaratiladi va yoqiladi; Meta tekshiruvidan keyin pul sarflana boshlaydi."),
+    (True, "paused"): ("Kampaniyani PAUZADA yaratish (yoqilmaydi)",
+                       "Tasdiqlasangiz, kampaniya kabinetda pauzada yaratiladi. Yoqilmaydi, pul sarflanmaydi — "
+                       "yoqishni keyin o'zingiz aytasiz."),
+    (False, "active"): ("Pauzadagi kampaniyani YOQISH",
+                        "Tasdiqlasangiz, reklama yoqiladi va Meta tekshiruvidan keyin pul sarflana boshlaydi."),
+}
+
+
+def start_of(a: dict, p: dict) -> tuple:
+    """(start, why not): how the user wants the campaign — "active" or "paused". A plan needs their word for it; a
+    campaign already made paused can only be switched on."""
+    start = str((a or {}).get("start") or "").strip().lower()
+    if p.get("campaign_id"):
+        if start == "paused":
+            return "", "This campaign is already made and paused in the ad account; nothing more to do until the user asks to switch it on."
+        return "active", ""
+    if start not in STARTS:
+        return "", ("start is missing: ask the user, in one line, whether the campaign is to be made switched ON "
+                    "(\"yoqilgan holda\") or PAUSED (\"pauzada\"), and call ads_activate with start active or paused "
+                    "— their own word, never your guess. Nothing was made.")
+    return start, ""
+
+
+def summary(p: dict, start: str = "active") -> str:
     """The confirmation text the user sees next to the Telegram buttons."""
     # One fact per line — the user, 2026-12-18: "hammasi chaplanib yotibdi, line ma line bo'lsa yaxshi".
     shows = p["post"].get("url") or p["post"].get("label") or "reklama"
+    head, tail = BUTTON[(not p.get("campaign_id"), start)]
     return "\n".join([
-        "Reklamani yoqish",
+        head,
         "",
         f"🎬 Nima: {shows}",
         f"🎯 Maqsad: {p['goal_text']}",
@@ -260,7 +297,7 @@ def summary(p: dict) -> str:
         f"👥 Kimga: {p['audience']}",
         f"📱 Qayerda: {p['placements_text']}",
         "",
-        "Tasdiqlasangiz, Meta tekshiruvidan keyin pul sarflana boshlaydi."])
+        tail])
 
 
 # City centres for "a city, N km around it" with N under Meta's 17 km city-radius minimum: such a radius is drawn
@@ -320,9 +357,8 @@ def _creative(goal_key: str, goal: dict, s: dict, ig: dict, media: dict | None, 
         cta["value"] = {**(cta.get("value") or {}), "link": link}
         if goal_key == "lead_form":
             cta["value"]["lead_gen_form_id"] = form_id
-    # Instagram Direct takes INSTAGRAM_MESSAGE only: Meta refuses MESSAGE_PAGE at the ad step ("Призыв к действию не
-    # поддерживается — ... не будет показываться в Instagram"), for a dark ad (tested 2026-12-18) and for a post as
-    # well (3 Reels refused on 2026-12-21) — Meta's "Click to Instagram" docs use INSTAGRAM_MESSAGE.
+    # Instagram Direct takes INSTAGRAM_MESSAGE only: Meta refuses MESSAGE_PAGE at the ad step ("призыв к действию не
+    # поддерживается в Instagram"), for a dark ad (tested 2026-12-18) and for an existing post as well (2026-12-21).
     if media is None:
         creative = {"object_id": s["page"], "instagram_user_id": ig["id"], "source_instagram_media_id": shown["id"]}
         if cta:
@@ -484,17 +520,265 @@ def ad_name(a: dict, key: str, goal: dict, shown: dict | None) -> str:
 
 
 def adset_spec(name: str, campaign_id: str, goal: dict, daily: float, days: int, cur: str, targeting: dict,
-               page: str, now: int) -> dict:
-    """The paused ad set of a boost: a lifetime budget = daily × days (the hard cap), starting in an hour."""
-    adset = {"name": name, "campaign_id": campaign_id, "status": "PAUSED", "billing_event": "IMPRESSIONS",
+               page: str, start: int, status: str = "PAUSED") -> dict:
+    """The ad set of a boost: a lifetime budget = daily × days (the hard cap)."""
+    adset = {"name": name, "campaign_id": campaign_id, "status": status, "billing_event": "IMPRESSIONS",
              "optimization_goal": goal["optimization_goal"], "bid_strategy": "LOWEST_COST_WITHOUT_CAP",
-             "lifetime_budget": api.minor(daily, cur) * days, "start_time": now + 3600,
-             "end_time": now + 3600 + days * 86400, "targeting": targeting}
+             "lifetime_budget": api.minor(daily, cur) * days, "start_time": start,
+             "end_time": start + days * 86400, "targeting": targeting}
     if goal["destination_type"]:
         adset["destination_type"] = goal["destination_type"]
     if goal["promote_page"]:
         adset["promoted_object"] = {"page_id": page}
     return adset
+
+
+NAMES = {"campaign": "kampaniya", "adset": "reklama guruhi", "ad": "reklama"}
+READ_FIELDS = {"campaign": "status,effective_status,objective,daily_budget,lifetime_budget",
+               "adset": "status,effective_status,daily_budget,lifetime_budget,optimization_goal,destination_type,"
+                        "targeting",
+               "ad": "status,effective_status,creative{id}"}
+PAUSED = {"PAUSED", "CAMPAIGN_PAUSED", "ADSET_PAUSED"}
+TARGETING_KEYS = ("age_min", "age_max", "genders", "geo_locations", "excluded_geo_locations", "publisher_platforms",
+                  "instagram_positions", "facebook_positions", "messenger_positions", "audience_network_positions",
+                  "custom_audiences", "excluded_custom_audiences", "locales", "flexible_spec", "exclusions")
+GEO_KEEP = {"countries": None, "location_types": None, "regions": ("key",), "zips": ("key",),
+            "cities": ("key", "radius", "distance_unit"),
+            "custom_locations": ("latitude", "longitude", "radius", "distance_unit")}
+SETTING_LABELS = {"objective": "maqsad", "campaign_budget": "kampaniya byudjeti", "adset_budget": "byudjet",
+                  "optimization_goal": "optimizatsiya", "destination_type": "qayerga olib boradi",
+                  "targeting": "auditoriya", "creative_id": "reklamadagi post / kreativ"}
+TARGETING_LABELS = {"age_min": "yosh", "age_max": "yosh", "genders": "jins", "geo_locations": "joy",
+                    "excluded_geo_locations": "chiqarilgan joylar", "publisher_platforms": "qayerda (platforma)",
+                    "instagram_positions": "qayerda (lenta / Reels / Stories)", "facebook_positions": "qayerda (Facebook)",
+                    "custom_audiences": "saqlangan auditoriya", "excluded_custom_audiences": "chiqarilgan auditoriya",
+                    "locales": "til", "flexible_spec": "qiziqishlar", "exclusions": "chiqarilganlar",
+                    "advantage_audience": "Meta auditoriyani o'zi topishi (Advantage+)"}
+
+
+def _norm_geo(geo) -> dict:
+    """The places only (Meta adds names, region and city ids of its own when it is read back)."""
+    out = {}
+    for key, keep in GEO_KEEP.items():
+        rows = (geo or {}).get(key)
+        if not rows:
+            continue
+        if keep is None:
+            out[key] = sorted(str(r) for r in rows)
+            continue
+        out[key] = sorted(json.dumps({f: (round(float(r[f]), 5) if f in ("latitude", "longitude") else r[f])
+                                      for f in keep if f in r}, sort_keys=True)
+                          for r in rows if isinstance(r, dict))
+    return out
+
+
+def _norm_targeting(t) -> dict:
+    """Who sees the ad, as compared between the card and the start: place, age, gender, placements, audiences."""
+    t = t if isinstance(t, dict) else {}
+    out = {k: t[k] for k in TARGETING_KEYS if t.get(k) not in (None, [], {})}
+    for k in ("geo_locations", "excluded_geo_locations"):
+        if k in out:
+            out[k] = _norm_geo(out[k])
+    for k in ("custom_audiences", "excluded_custom_audiences"):
+        if k in out:
+            out[k] = sorted(str(x.get("id") if isinstance(x, dict) else x) for x in out[k])
+    for k in ("genders", "publisher_platforms", "instagram_positions", "facebook_positions", "messenger_positions",
+              "audience_network_positions", "locales"):
+        if isinstance(out.get(k), list):
+            out[k] = sorted(str(x) for x in out[k])
+    adv = (t.get("targeting_automation") or {}).get("advantage_audience")
+    if adv is not None:
+        out["advantage_audience"] = int(adv)
+    return json.loads(json.dumps(out, sort_keys=True))
+
+
+def _goes_wider(t) -> bool:
+    """A retargeting ad that Meta may also show outside the chosen audience."""
+    t = t if isinstance(t, dict) else {}
+    wider = t.get("targeting_relaxation_types") or {}
+    return bool(t.get("custom_audiences")) and any(str(v) == "1" for v in wider.values())
+
+
+def _read(ids: dict) -> dict:
+    """The boost's campaign, ad set and ad as Meta has them now ({name: fields}); api.ApiError when Meta refuses."""
+    return {name: api.get(ids[f"{name}_id"], fields=READ_FIELDS[name])
+            for name in ("campaign", "adset", "ad") if ids.get(f"{name}_id")}
+
+
+def _settings(read: dict) -> dict:
+    """What must not change between the card the user saw and the start: the goal, the budgets, who sees it, the post."""
+    def money_of(obj, key):
+        v = str((obj or {}).get(key) or "")
+        return v if v not in ("", "0") else None
+
+    c, s, ad = read.get("campaign") or {}, read.get("adset") or {}, read.get("ad") or {}
+    return {"objective": c.get("objective"),
+            "campaign_budget": [money_of(c, "daily_budget"), money_of(c, "lifetime_budget")],
+            "adset_budget": [money_of(s, "daily_budget"), money_of(s, "lifetime_budget")],
+            "optimization_goal": s.get("optimization_goal"), "destination_type": s.get("destination_type"),
+            "targeting": _norm_targeting(s.get("targeting")),
+            "creative_id": str((ad.get("creative") or {}).get("id") or "")}
+
+
+def _changes(want: dict, have: dict) -> list:
+    """Which settings differ, in the user's words (the audience by its parts: place, age, placements...)."""
+    out = []
+    for key in want:
+        if want[key] == have.get(key):
+            continue
+        if key == "targeting":
+            a, b = want[key] or {}, have.get(key) or {}
+            parts = sorted({TARGETING_LABELS.get(k, k) for k in set(a) | set(b) if a.get(k) != b.get(k)})
+            out.append(f"{SETTING_LABELS[key]} ({', '.join(parts)})" if parts else SETTING_LABELS[key])
+        else:
+            out.append(SETTING_LABELS.get(key, key))
+    return out
+
+
+def verify_before_start(p: dict) -> str:
+    """Read the boost back from Meta right before it is started: "" when the campaign, ad set and ad are still all
+    paused and exactly what the user saw on the card (goal, budget, who sees it, the post); else why it must not be
+    started. A read Meta refuses is a no too: what is not known is never started."""
+    try:
+        now = _read(p)
+    except api.ApiError as exc:
+        return f"Meta'dan reklamani qayta o'qib bo'lmadi, tekshirmasdan yoqilmaydi: {api.explain(exc)}"
+    states = {n: str(v.get("status") or "?") for n, v in now.items()}
+    gone = [NAMES[n] for n, st in states.items() if st in ("DELETED", "ARCHIVED")]
+    if gone:
+        return f"Kabinetda o'chirilgan yoki arxivlangan: {', '.join(gone)}."
+    running = [NAMES[n] for n, st in states.items() if st == "ACTIVE"]
+    if running:
+        return f"Kabinetda allaqachon yoqilgan (tasdiq tugmasisiz): {', '.join(running)}."
+    odd = {NAMES[n]: st for n, st in states.items() if st != "PAUSED"}
+    if odd:
+        return f"Kutilmagan holat: {', '.join(f'{k} — {v}' for k, v in odd.items())}."
+    if _goes_wider((now.get("adset") or {}).get("targeting")):
+        return ("Meta'da auditoriyani kengaytirish yoqilgan: qayta ko'rsatish reklamasi begonalarga ham chiqadi. "
+                "Reklama qaytadan tayyorlanadi.")
+    have = _settings(now)
+    want = p.get("snapshot")
+    if want:
+        changed = _changes(want, have)
+    else:                         # prepared before the snapshot was kept: what its own record says
+        changed = []
+        budget = str(api.minor(p["daily"], p["currency"]) * int(p["days"]))
+        if have["adset_budget"][1] != budget:
+            changed.append(SETTING_LABELS["adset_budget"])
+        if p.get("creative_id") and have["creative_id"] != str(p["creative_id"]):
+            changed.append(SETTING_LABELS["creative_id"])
+    if changed:
+        return ("Tayyorlangandan keyin kabinetda o'zgartirilgan: " + "; ".join(changed)
+                + ". Kartada ko'rsatilgan reklama endi bu emas.")
+    return ""
+
+
+PLAN_LINE = "reja — Meta kabinetida kampaniya hali yaratilmagan, pul ketmaydi"
+NEW_AUDIENCE = "new"
+
+
+LIMIT_WAIT = 330             # seconds a confirmed ad waits for Meta's call limit to open again
+
+
+class MakeError(Exception):
+    """The campaign could not be made; says what Meta refused and whether anything was left behind. again: only the
+    call limit stopped it and nothing is left, so the same plan can be confirmed again."""
+
+    def __init__(self, text: str, again: bool = False):
+        super().__init__(text)
+        self.again = again
+
+
+def _refused_by_meta(make: dict, s: dict, daily: float, days: int, cur: str, before: dict | None = None) -> str:
+    """Why Meta would refuse this ad, by its own validation (nothing is made) — or "". What it cannot tell now (its
+    request limit, no campaign to test the ad set under) is not a refusal: it is found out when the ad is made.
+    before: the plan this one changes — what it already had checked is not checked again (every call counts)."""
+    from . import check                                    # check.py builds on this module
+    act, key, goal = s["account"], make["goal"], GOALS[make["goal"]]
+    as_goal = "engagement" if key == "lead_form" else key  # the form's button needs a form: made with the campaign
+    tests = [("campaigns", {"objective": goal["objective"], "status": "PAUSED", "special_ad_categories": [],
+                            "is_adset_budget_sharing_enabled": False}),
+             ("adcreatives", _creative(as_goal, GOALS[as_goal], s, make["ig"], make["media"],
+                                       {"id": make["shown_id"]}, make["args"]))]
+    under = check._campaign_of(act, goal)
+    if under and {"id": NEW_AUDIENCE} not in make["targeting"].get("custom_audiences", []):
+        spec = adset_spec("check", under, goal, daily, days, cur, make["targeting"], s["page"],
+                          int(time.time()) + 3600)
+        tests.append(("adsets", {k: v for k, v in spec.items() if k != "name"}))
+    if before and all(before.get(k) == make.get(k) for k in ("goal", "media", "shown_id", "args")):
+        tests = [t for t in tests if t[0] == "adsets"]     # the money, the days or the audience changed
+    for path, params in tests:
+        said = check.validated(f"{act}/{path}", name="check", **params)
+        if said["ok"] is False:
+            return said.get("error") or path
+    return ""
+
+
+def _make(p: dict, until: float, under: str = "ACTIVE") -> dict:
+    """The planned ad made in the ad account → its ids. The campaign is PAUSED, so nothing runs. under: the status of
+    the ad set and the ad — ACTIVE for an ad that is switched on right after (switching the campaign on is the one
+    call left), PAUSED for a campaign the user wants made but not running. All or nothing: MakeError leaves nothing
+    behind."""
+    def post(path, **params):
+        return api.patient(api.post, path, until=until, **params)
+
+    start = int(time.time()) + 120
+    m, s = p["make"], api.settings()
+    act, a, key, goal, ig, name = s["account"], m["args"], m["goal"], GOALS[m["goal"]], m["ig"], m["name"]
+    ids, step = {}, "audience"
+    try:
+        targeting = dict(m["targeting"])
+        if targeting.get("custom_audiences"):
+            targeting["custom_audiences"] = api.patient(audiences, act, ig["id"], a, until=until)[0]
+        step = "campaign"
+        ids["campaign_id"] = post(f"{act}/campaigns", name=name, objective=goal["objective"], status="PAUSED",
+                                      special_ad_categories=[], is_adset_budget_sharing_enabled=False)["id"]
+        step = "ad set"
+        ids["adset_id"] = post(f"{act}/adsets", **adset_spec(name, ids["campaign_id"], goal, p["daily"], p["days"],
+                                                                 p["currency"], targeting, s["page"], start,
+                                                                 under))["id"]
+        if key == "lead_form":
+            step = "lead form"
+            ids["form_id"] = api.patient(creative.lead_form, s["page"], name, str(a.get("form_question") or "").strip(),
+                                         f"https://www.instagram.com/{ig['username']}/" if ig.get("username") else "",
+                                         until=until)
+        step = "creative"
+        spec = _creative(key, goal, s, ig, m["media"], {"id": m["shown_id"]}, a, ids.get("form_id", ""))
+        ids["creative_id"] = post(f"{act}/adcreatives", name=name, **spec)["id"]
+        step = "ad"
+        ids["ad_id"] = post(f"{act}/ads", name=name, adset_id=ids["adset_id"],
+                                creative={"creative_id": ids["creative_id"]}, status=under)["id"]
+        ids["start"] = start
+    except (api.ApiError, ValueError, LookupError) as exc:
+        said = api.explain(exc) if isinstance(exc, api.ApiError) else str(exc)
+        undone = _undo(ids)
+        raise MakeError(f"Meta refused at the {step} step: {said}. {undone}",
+                        api.limited(exc) and undone == NOTHING_LEFT) from None
+    return ids
+
+
+NOTHING_LEFT = "Nothing was left in the ad account."
+
+
+def _undo(ids: dict) -> str:
+    """Delete what was just made for an ad that will not run; says what is left."""
+    left = _cleanup(ids)
+    if ids.get("form_id"):
+        creative.archive_form(api.settings()["page"], ids["form_id"])
+    return (NOTHING_LEFT if not left else
+            f"Cleanup failed, delete by hand in Ads Manager: {'; '.join(left)}.")
+
+
+def _replace(old_id: str, new_id: str) -> str:
+    """Drop the plan this one replaces (the client changed a setting): one plan of an ad waits, never two."""
+    old = store.get(old_id) if old_id else None
+    if not old or old["status"] != "prepared":
+        return ""
+    if old["payload"].get("campaign_id"):
+        return (f"{old_id} already has a paused campaign in the ad account: discard it with ads_activate "
+                "(action discard) before starting the new one.")
+    store.finish(old_id, "discarded", {"replaced_by": new_id})
+    return f"The earlier plan {old_id} was dropped; only {new_id} can be started."
 
 
 def ads_boost_prepare(args: dict, **kwargs) -> str:
@@ -526,8 +810,10 @@ def ads_boost_prepare(args: dict, **kwargs) -> str:
             except api.ApiError:
                 pass
         geo, places = _place(a, countries, cities)
-        custom, custom_text, aud_size = audiences(s["account"], ig["id"], a) if (a.get("retarget") or
-                                                                              a.get("audience_ids")) else ([], "", None)
+        custom, custom_text, aud_size = audiences(s["account"], ig["id"], a, create=False) if (
+            a.get("retarget") or a.get("audience_ids")) else ([], "", None)
+        if a.get("retarget") and not custom:
+            custom = [{"id": NEW_AUDIENCE}]                # made with the campaign, after the user's button
         targeting, audience = _targeting(a, geo, placements, custom, custom_text)
         warns = warnings(key, a, geo, daily, days, aud_size)
         if post:
@@ -545,33 +831,14 @@ def ads_boost_prepare(args: dict, **kwargs) -> str:
     except api.ApiError as exc:
         return fail(api.explain(exc))
 
-    act, now = s["account"], int(time.time())
     name = ad_name(a, key, goal, shown if post else None)
-    ids, step = {}, "campaign"
-    try:
-        ids["campaign_id"] = api.post(f"{act}/campaigns", name=name, objective=goal["objective"], status="PAUSED",
-                                      special_ad_categories=[], is_adset_budget_sharing_enabled=False)["id"]
-        step = "ad set"
-        adset = adset_spec(name, ids["campaign_id"], goal, daily, days, cur, targeting, s["page"], now)
-        ids["adset_id"] = api.post(f"{act}/adsets", **adset)["id"]
-        if key == "lead_form":
-            step = "lead form"
-            ids["form_id"] = creative.lead_form(s["page"], name, str(a.get("form_question") or "").strip(),
-                                                f"https://www.instagram.com/{ig['username']}/" if ig.get("username")
-                                                else "")
-        step = "creative"
-        spec = _creative(key, goal, s, ig, media, shown, a, ids.get("form_id", ""))
-        ids["creative_id"] = api.post(f"{act}/adcreatives", name=name, **spec)["id"]
-        step = "ad"
-        ids["ad_id"] = api.post(f"{act}/ads", name=name, adset_id=ids["adset_id"],
-                                creative={"creative_id": ids["creative_id"]}, status="PAUSED")["id"]
-    except api.ApiError as exc:
-        left = _cleanup(ids)
-        if ids.get("form_id"):
-            creative.archive_form(s["page"], ids["form_id"])
-        tail = (" Nothing was left in the ad account." if not left else
-                f" Cleanup failed, delete by hand in Ads Manager: {'; '.join(left)}.")
-        return fail(f"Meta refused at the {step} step: {api.explain(exc)}.{tail}")
+    make = {"name": name, "goal": key, "targeting": targeting, "media": media, "shown_id": shown["id"], "ig": ig,
+            "args": {k: a[k] for k in ("text", "headline", "link", "form_question", "retarget", "audience_ids")
+                     if a.get(k)}}
+    old = store.get(str(a.get("replaces") or "").strip().lower()) or {}
+    why = _refused_by_meta(make, s, daily, days, cur, (old.get("payload") or {}).get("make"))
+    if why:
+        return fail(f"Meta would refuse this ad: {why}. Nothing was made in the ad account.")
 
     if post:
         shows = {"url": shown.get("permalink"), "id": shown["id"],
@@ -588,26 +855,32 @@ def ads_boost_prepare(args: dict, **kwargs) -> str:
                "places": ", ".join(places), "audience": audience,
                "placements_text": positions_text(a, placements),
                "instagram": ig.get("username"), "task": os.environ.get("HERMES_KANBAN_TASK"),
-               "note": clip(a.get("note"), 300), "fallback": fallback, **ids}
+               "note": clip(a.get("note"), 300), "fallback": fallback, "make": make}
     boost_id = store.create(payload)
+    replaced = _replace(str(a.get("replaces") or "").strip().lower(), boost_id)
     out = {"success": True, "boost_id": boost_id,
-           "status": "prepared — PAUSED in the ad account, nothing is spent",
+           "status": "a plan only — no campaign exists in the ad account, nothing is spent",
+           "ad_account_status": {"line": PLAN_LINE},
            "shows": shows, "goal": key, "goal_text": goal_text,
            "daily_budget": payload["daily_text"], "days": days, "total_limit": payload["total_text"],
            "places": payload["places"], "audience": audience, "placements": payload["placements_text"],
-           "campaign_id": ids["campaign_id"], "expires_in_hours": store.TTL // 3600,
+           "expires_in_hours": store.TTL // 3600,
            "confirmation_text": summary(payload),
            "next": ("Show the user this preview (in Kanban: put boost_id and the preview in kanban_complete — "
-                    "metadata.text and metadata.boost_id — for Marketolog). It starts only with ads_activate, after "
-                    "the user says to start it and confirms with the Telegram button.")}
+                    "metadata.text and metadata.boost_id — for Marketolog) and ask two things in one question: "
+                    "whether to make the campaign with these settings, and how — switched on (\"yoqilgan holda\") or "
+                    "paused (\"pauzada\"). The campaign is made only by ads_activate (start active | paused, the "
+                    "user's own word), after the user says yes and confirms with the Telegram button; without that "
+                    "nothing is ever made, and a campaign made paused runs only when the user later says to switch "
+                    "it on.")}
+    if replaced:
+        out["replaced"] = replaced
     if fallback:
         out["fallback"] = fallback + " Tell the user this in one line."
     if warns:
         out["warnings"] = warns
         out["warnings_note"] = ("Show every warning to the user above the preview, plainly, and ask whether to keep or "
                                 "change the setting before they confirm.")
-    if ids.get("form_id"):
-        out["lead_form_id"] = ids["form_id"]
     return json.dumps(out, ensure_ascii=False)
 
 
@@ -622,7 +895,7 @@ def ads_activate(args: dict, **kwargs) -> str:
         return fail(f"There is no boost {boost_id!r}. Latest boosts: {json.dumps(store.recent(5), ensure_ascii=False)}")
     if b["expired"] and action == "activate":
         return fail("This boost was prepared more than 3 days ago — ask targetolog to prepare it again "
-                    "(action discard deletes the old paused campaign).")
+                    "(action discard drops the old one).")
     if b["status"] != "prepared":
         return fail(f"This boost is already {b['status']}.")
     try:
@@ -632,21 +905,32 @@ def ads_activate(args: dict, **kwargs) -> str:
     if action == "discard":
         return _discard(boost_id, b["payload"])
 
-    tapped = _approvals.get(boost_id)
+    p = b["payload"]
+    start_as, why = start_of(a, p)
+    if why:
+        return fail(why)
+    tapped = _approvals.get(f"{boost_id}:{start_as}")      # a tap counts only for the choice its button showed
     if not tapped or time.time() - tapped > APPROVAL_WINDOW:
         return fail("BLOCKED: no confirmation from the user's Telegram button for this boost. ads_activate asks for "
-                    "it by itself — call it only in the user's chat, right after the user says to start the ad. If "
-                    "the user pressed Deny or did not answer in time, the ad stays paused.")
+                    "it by itself — call it only in the user's chat, right after the user says to make or start the "
+                    "ad. If the user pressed Deny or did not answer in time, nothing is made and nothing starts.")
+    _approvals.pop(f"{boost_id}:{start_as}", None)         # one tap, one action
+    if not p.get("campaign_id"):                           # a plan: the campaign is made only now, after the tap
+        return _make_and_start(boost_id, p, start_as)
+    why = verify_before_start(p)
+    if why:
+        store.log_action("activate_refused", b["payload"].get("campaign_id"), {"boost_id": boost_id, "why": why})
+        return fail(f"NOT STARTED — checked with Meta right before starting: {why} The campaign stays paused, nothing "
+                    "is spent. Tell the user this in plain Uzbek and offer: discard it and prepare it again with the "
+                    "settings they want (ads_activate action discard, then targetolog), or leave it paused.")
     if not store.claim(boost_id, "activating"):
         return fail("This boost is being activated or was already handled.")
-    p = b["payload"]
     start = int(time.time()) + 60
     end = start + int(p["days"]) * 86400
     try:
         api.post(p["adset_id"], start_time=start, end_time=end)
         for oid in (p["ad_id"], p["adset_id"], p["campaign_id"]):       # the campaign last: nothing spends early
             api.post(oid, status="ACTIVE")
-        ad = api.get(p["ad_id"], fields="effective_status")
     except api.ApiError as exc:
         try:
             api.post(p["campaign_id"], status="PAUSED")
@@ -657,13 +941,101 @@ def ads_activate(args: dict, **kwargs) -> str:
         store.log_action("activate_failed", p["campaign_id"], {"boost_id": boost_id, "error": msg})
         return fail(f"Meta did not start the ad: {msg}. The campaign is set back to paused. No automatic retry (the "
                     "request may have reached Meta) — check the campaign in Ads Manager.")
+    return _started(boost_id, p, start, end)
+
+
+def _make_and_start(boost_id: str, p: dict, start_as: str = "active") -> str:
+    """After the user's tap: make the planned ad with its campaign paused, read it back and — only when the user
+    asked for it switched on (start_as active) — switch the campaign on. start_as paused: everything stays PAUSED and
+    the boost goes back to prepared, now with its campaign and a snapshot of it. At a failure what was made is
+    deleted; when only Meta's call limit stopped it, the plan stays and can be confirmed again."""
+    if not store.claim(boost_id, "activating"):
+        return fail("This boost is being activated or was already handled.")
+    until = time.time() + LIMIT_WAIT
+
+    def stopped(why: str, again: bool, campaign=None) -> str:
+        store.log_action("activate_failed", campaign, {"boost_id": boost_id, "error": why})
+        if again:
+            store.finish(boost_id, "prepared", {"error": why})
+            return fail(f"NOT STARTED: {why} Nothing is spent. The plan is kept: tell the user Meta is busy for a few "
+                        "minutes and that saying \"ha\" again then starts the same ad (ads_activate, the same boost_id).")
+        store.finish(boost_id, "failed", {"error": why})
+        return fail(f"NOT STARTED: {why} Nothing is spent. Tell the user the reason in plain Uzbek.")
+
+    try:
+        ids = _make(p, until, "ACTIVE" if start_as == "active" else "PAUSED")
+    except MakeError as exc:
+        return stopped(str(exc), exc.again)
+    start = ids.pop("start")
+    made = {**p, **ids}
+    store.update(boost_id, made)
+    limit, now = False, {}
+    try:
+        now = api.patient(_read, made, until=until)
+        why = _not_as_planned(made, now)
+        if not why and start_as == "paused" and any(v.get("status") != "PAUSED" for v in now.values()):
+            why = "something in the new campaign is not paused as the user asked"
+        if not why and start_as == "active":
+            api.patient(api.post, made["campaign_id"], until=until, status="ACTIVE")
+    except api.ApiError as exc:
+        why, limit = api.explain(exc), api.limited(exc)
+    if why:
+        undone = _undo(made)
+        clean = undone == NOTHING_LEFT
+        if clean:
+            store.update(boost_id, p)
+        return stopped(f"{why}. {undone}", limit and clean, made["campaign_id"])
+    if start_as == "paused":
+        return _made_paused(boost_id, made, now)
+    return _started(boost_id, made, start, start + int(p["days"]) * 86400)
+
+
+def _made_paused(boost_id: str, made: dict, now: dict) -> str:
+    """The campaign exists in the ad account and nothing in it runs: keep what Meta has (the snapshot the later
+    switch-on is compared with) and say so."""
+    store.update(boost_id, {**made, "snapshot": _settings(now)})
+    store.finish(boost_id, "prepared", {"made_paused": int(time.time())})
+    store.log_action("create_paused", made["campaign_id"], {"boost_id": boost_id, "total": made["total_text"]})
+    return json.dumps({"success": True, "boost_id": boost_id, "status": "created — PAUSED, nothing is spent",
+                       "ad_account_status": {"campaign": "PAUSED", "ad_set": "PAUSED", "ad": "PAUSED"},
+                       "shows": made["post"].get("url") or made["post"].get("label"),
+                       "total_limit": made["total_text"], "campaign_id": made["campaign_id"],
+                       "can_be_switched_on_for_hours": store.TTL // 3600,
+                       "next": "The user has ALREADY tapped the confirm button and the campaign is made in the ad "
+                               "account, PAUSED: tell them it is there, that it does not run and spends nothing, and "
+                               "that it starts only when they say to switch it on (ads_activate with start active — "
+                               "Telegram asks them with a new button then; within 3 days, after that it is prepared "
+                               "again). Never switch it on by yourself and never ask them to press the button again."},
+                      ensure_ascii=False)
+
+
+def _not_as_planned(p: dict, now: dict) -> str:
+    """Why the ad just made is not the one on the card (its campaign must still be paused), or ""."""
+    if (now.get("campaign") or {}).get("status") != "PAUSED":
+        return "the new campaign is not paused as it should be"
+    if _goes_wider((now.get("adset") or {}).get("targeting")):
+        return "Meta would show the retargeting ad to strangers too"
+    have = _settings(now)
+    if have["adset_budget"] != [None, str(api.minor(p["daily"], p["currency"]) * int(p["days"]))]:
+        return "Meta kept another budget than the card's"
+    if have["creative_id"] != str(p["creative_id"]):
+        return "Meta kept another post than the card's"
+    return ""
+
+
+def _started(boost_id: str, p: dict, start: int, end: int) -> str:
+    """The ad is on: record it and say so. Meta's review status is a detail — not knowing it changes nothing."""
+    try:
+        ad = api.get(p["ad_id"], fields="effective_status")
+    except api.ApiError:
+        ad = {}
     _approvals.pop(boost_id, None)
     ends = datetime.fromtimestamp(end, timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     zone = team_env("TIMEZONE") or "Asia/Tashkent"
     try:
         from zoneinfo import ZoneInfo
         ends_local = datetime.fromtimestamp(end, ZoneInfo(zone)).strftime("%d.%m %H:%M") + f" ({zone})"
-    except Exception:
+    except Exception:  # noqa: BLE001 — an unknown zone name: the ad is already on, UTC is still right
         ends_local = ends
     store.finish(boost_id, "active", {"started": start, "ends": ends, "effective_status": ad.get("effective_status")})
     store.log_action("activate", p["campaign_id"], {"boost_id": boost_id, "total": p["total_text"]})
@@ -689,7 +1061,8 @@ def _discard(boost_id: str, p: dict) -> str:
     store.finish(boost_id, "discarded", {"cleanup_errors": left})
     store.log_action("discard", p.get("campaign_id"), {"boost_id": boost_id})
     return json.dumps({"success": True, "boost_id": boost_id, "status": "discarded",
-                       "note": "The paused campaign was deleted; nothing was spent." if not left else
+                       "note": ("The paused campaign was deleted; nothing was spent." if p.get("campaign_id") else
+                                "The plan was dropped; nothing had been made in the ad account.") if not left else
                        f"Marked discarded; delete by hand in Ads Manager: {'; '.join(left)}"}, ensure_ascii=False)
 
 
@@ -708,7 +1081,11 @@ def pre_tool_call(tool_name: str = "", args=None, **kwargs):
     b = store.get(boost_id)
     if not b or b["status"] != "prepared" or b["expired"]:
         return None                       # the handler explains; there is nothing to approve
-    return {"action": "approve", "message": summary(b["payload"]), "rule_key": RULE_PREFIX + boost_id}
+    start_as, why = start_of(a, b["payload"])
+    if why:
+        return None                       # the user has not said active or paused: the handler asks, no button yet
+    return {"action": "approve", "message": summary(b["payload"], start_as),
+            "rule_key": f"{RULE_PREFIX}{boost_id}:{start_as}"}
 
 
 def _pause_approval(a: dict):
@@ -729,7 +1106,8 @@ def _pause_approval(a: dict):
 
 
 def post_approval_response(pattern_key: str = "", choice: str = "", decided_by: str = "", **kwargs):
-    """Record a human approve tap for one boost — the handler's second lock."""
+    """Record a human approve tap for one boost and the choice its button showed (boost_id:start) — the handler's
+    second lock."""
     prefix = "plugin_rule:" + RULE_PREFIX
     if str(pattern_key).startswith(prefix) and choice in ("once", "session", "always") and decided_by != "aux_llm":
         _approvals[str(pattern_key)[len(prefix):]] = time.time()

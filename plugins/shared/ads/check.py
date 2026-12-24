@@ -205,7 +205,7 @@ def _policy(checks: list, ctx: dict, act: str, shows: dict) -> None:
     for key, campaign in under:
         said = validated(f"{act}/ads", name="check", status="PAUSED", creative=shows,
                          adset_spec=boost.adset_spec("check", campaign, boost.GOALS[key], daily, 5, cur, places,
-                                                     api.settings()["page"], int(time.time())))
+                                                     api.settings()["page"], int(time.time()) + 3600))
         if said["ok"] or said.get("uncertified") or said.get("limited"):
             return _add(checks, "policy", False if said.get("uncertified") else said["ok"],
                         error=said.get("error"), limited=said.get("limited"))
@@ -258,10 +258,10 @@ def _verdict(out: dict, rows: list) -> None:
     unknown = [c["id"] for c in rows if c["ok"] is None]
     out.update(can=False if stops else None if unknown else True, missing=stops, unknown=unknown, checks=rows,
                note=NOTE)
-    if any(c.get("limited") for c in rows):           # not a no: Meta stopped answering for the hour
+    if any(c.get("limited") for c in rows):           # not a no: Meta stopped answering for a few minutes
         out["limited"] = True
         out["say"] = ("Meta's request limit for this ad account is used up for now: the test could not finish; it "
-                      "resets within the hour, test again then.")
+                      "opens again in about 5 minutes, test again then.")
     out["next"] = ("can true: it can be launched as asked — prepare it with ads_boost_prepare (the same arguments). "
                    "can false: tell the user plainly what stops it and who fixes it (each failed check's fix), in "
                    "their words, not the check's id — never say the ad is on or will be. can null: say what could "
@@ -373,7 +373,7 @@ def _launch(out: dict, a: dict, q: dict, checks: list, ctx: dict) -> None:
         under = _campaign_of(act, goal, ctx.get("campaigns"))
         if under:
             made = validated(f"{act}/adsets", **boost.adset_spec("check", under, goal, daily, days, cur, targeting,
-                                                                 s["page"], int(time.time())))
+                                                                 s["page"], int(time.time()) + 3600))
             _add(rows, "meta_adset", made["ok"], error=made.get("error"), limited=made.get("limited"))
         else:
             out.setdefault("not_tested", []).append(NOT_TESTED)

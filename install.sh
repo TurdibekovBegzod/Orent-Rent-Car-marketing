@@ -77,10 +77,12 @@ $H config set plugins.load_timeout_seconds 60     # band serverda Telegram plugi
 $H config set stt.provider elevenlabs --force
 $H config set stt.elevenlabs.diarize false
 $H config set stt.language ""
-$H config set platform_toolsets.cli '["ads","browser","clarify","code_execution","computer_use","connections","cronjob","delegation","file","kanban","memory","session_search","skills","terminal","todo","tts","vision","web"]'
-$H config set platform_toolsets.telegram '["ads","clarify","connections","cronjob","file","kanban","memory","session_search","skills","stt","todo","tts","vision","web"]'
+$H config set platform_toolsets.cli '["a2a","ads","clarify","cronjob","file","kanban","memory","publish","session_search","skills","vision"]'
+$H config set platform_toolsets.telegram '["a2a","ads","clarify","cronjob","file","kanban","memory","publish","session_search","skills","stt","vision"]'
 $H kanban init >/dev/null 2>&1 || true
 
+# Toollar ro'yxati — jonli tizimdagi holat (2026-12-24): targetolog'da ads_read (ads_report, ads_check) va business,
+# Marketolog'da publish; ro'yxatdan tushib qolsa, agent o'sha asbobni ko'rmaydi.
 # Har ishchining o'z Telegram boti bor (TELEGRAM_<AGENT>_BOT_TOKEN → sh apply-env.sh): u yerda platform_toolsets.telegram —
 # faqat o'z ishining toollari (Kanban'dagi cli bilan bir xil, delegation va kanban'siz, ovoz uchun stt bilan).
 
@@ -97,8 +99,8 @@ $CM plugins.enabled '["content_maker"]'
 $CM stt.provider elevenlabs --force
 $CM stt.elevenlabs.diarize true
 $CM stt.language ""
-$CM platform_toolsets.cli '["browser","clarify","code_execution","connections","content","delegation","documents","file","library","memory","session_search","skills","team","todo","tts","video","video_watch","vision","web"]'
-$CM platform_toolsets.telegram '["browser","clarify","code_execution","connections","content","documents","file","library","memory","session_search","skills","stt","todo","tts","video","video_watch","vision","web"]'
+$CM platform_toolsets.cli '["a2a","business","content","documents","file","library","memory","session_search","skills","team","todo","video_watch","vision","web"]'
+$CM platform_toolsets.telegram '["a2a","business","clarify","content","cronjob","documents","file","library","memory","session_search","skills","stt","todo","video_watch","vision","web"]'
 
 # --- 3. copywriter — kontent va sotuv matni, mijoz psixologiyasi (tadqiqot toollari yo'q — analitik'da) -------------
 say "copywriter"
@@ -113,8 +115,8 @@ $CW plugins.enabled '["copywriter"]'
 $CW stt.provider elevenlabs --force
 $CW stt.elevenlabs.diarize true
 $CW stt.language ""
-$CW platform_toolsets.cli '["clarify","connections","content","delegation","documents","file","library","memory","session_search","skills","team","todo","vision","web"]'
-$CW platform_toolsets.telegram '["clarify","connections","content","documents","file","library","memory","session_search","skills","stt","todo","vision","web"]'
+$CW platform_toolsets.cli '["a2a","business","content","documents","file","library","memory","session_search","skills","team","todo","vision","web"]'
+$CW platform_toolsets.telegram '["a2a","business","clarify","content","cronjob","documents","file","library","memory","session_search","skills","stt","todo","vision","web"]'
 
 # --- 4. designer — statik vizual: post, karusel, story, reklama kreativi; rang / mijoz rasmi + matn qatlami ----------
 # AI rasm generatori ulanmagan (image_gen yo'q): dizayner rang, gradient, mijoz fotosi, matn va logo bilan ishlaydi, AI rasm
@@ -128,8 +130,8 @@ $DS model.default "$MODEL"
 $DS timezone "$TZ_NAME"
 $DS skills.external_dirs '["/opt/marketolog/skills/designer"]'
 $DS plugins.enabled '["designer"]'
-$DS platform_toolsets.cli '["clarify","connections","content","design","documents","file","instagram","library","memory","session_search","skills","team","todo","vision","web"]'
-$DS platform_toolsets.telegram '["clarify","connections","content","design","documents","file","instagram","library","memory","session_search","skills","stt","todo","vision","web"]'
+$DS platform_toolsets.cli '["a2a","content","design","documents","file","instagram","library","memory","session_search","skills","team","todo","vision"]'
+$DS platform_toolsets.telegram '["a2a","clarify","content","cronjob","design","documents","file","instagram","library","memory","session_search","skills","stt","todo","vision"]'
 
 # --- 5. targetolog — o'z Meta reklama kabineti: natijalar, to'xtatish, post boost'i (PAUSED; yoqish — Marketolog) ----
 # Faqat keraklilari: o'z toollari (ads), instagram_insights, content_find/content_note_save, document_read; web, kutubxona,
@@ -143,8 +145,8 @@ $TG model.default "$MODEL"
 $TG timezone "$TZ_NAME"
 $TG skills.external_dirs '["/opt/marketolog/skills/targetolog"]'
 $TG plugins.enabled '["targetolog"]'
-$TG platform_toolsets.cli '["ads","content","documents","file","instagram","memory","skills","team","todo","vision"]'
-$TG platform_toolsets.telegram '["ads","ads_activate","clarify","content","documents","file","instagram","memory","skills","stt","todo","vision"]'
+$TG platform_toolsets.cli '["a2a","ads","ads_read","business","content","documents","file","instagram","memory","skills","team","todo","video_watch","vision"]'
+$TG platform_toolsets.telegram '["a2a","ads","ads_activate","ads_read","business","clarify","content","cronjob","documents","file","instagram","memory","skills","stt","todo","video_watch","vision"]'
 
 # --- 6. analitik — tahlil, bo'limlar bo'yicha: shaxsiy akkaunt, raqobatchilar (kontent + reklama), target tarixi, ----
 # trendlar va video, haftalik hisobot (skills/analitik/<bo'lim>/). Yangi bo'lim — yangi skill papkasi. Reklama kabinetidan
@@ -161,8 +163,8 @@ $AN plugins.enabled '["analitik"]'
 $AN stt.provider elevenlabs --force
 $AN stt.elevenlabs.diarize true
 $AN stt.language ""
-$AN platform_toolsets.cli '["ads_read","clarify","content","documents","file","instagram","memory","meta_ads","session_search","skills","team","todo","video_watch","vision","web","youtube"]'
-$AN platform_toolsets.telegram '["ads_read","clarify","content","documents","file","instagram","memory","meta_ads","session_search","skills","stt","todo","video_watch","vision","web","youtube"]'
+$AN platform_toolsets.cli '["a2a","ads_read","business","content","documents","file","instagram","instagram_discovery","memory","meta_ads","session_search","skills","team","todo","video_watch","vision","web","youtube"]'
+$AN platform_toolsets.telegram '["a2a","ads_read","business","clarify","content","cronjob","documents","file","instagram","instagram_discovery","memory","meta_ads","session_search","skills","stt","todo","video_watch","vision","web","youtube"]'
 
 # --- 7. Standart (bundled) skill'lar: ishchilarda faqat keraklilari qoladi, qolgani zaxiraga, qayta qo'shilmaydi -----
 say "Standart skill'lar"

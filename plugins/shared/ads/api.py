@@ -17,6 +17,7 @@ import hashlib
 import hmac
 import json
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -38,9 +39,10 @@ class NotConnected(RuntimeError):
 
 
 class ApiError(RuntimeError):
-    def __init__(self, status: int, code, message: str, subcode=None):
+    def __init__(self, status: int, code, message: str, subcode=None, wait: int = 0):
         super().__init__(message)
         self.status, self.code, self.subcode = status, code, subcode
+        self.wait = wait                        # minutes until Meta takes calls again, when it said so
 
 
 def settings() -> dict:
@@ -93,9 +95,31 @@ def call(method: str, path: str, params: dict | None = None, token: str = "") ->
         parts = [err.get("message") or f"HTTP {exc.code}", err.get("error_user_title"), err.get("error_user_msg")]
         message = " — ".join(p for p in parts if p)
         raise ApiError(exc.code, err.get("code"), message.replace(token, "<token>") if token else message,
-                       err.get("error_subcode")) from None
+                       err.get("error_subcode"), _regain(exc.headers)) from None
     except (urllib.error.URLError, TimeoutError) as exc:
         raise ApiError(0, None, f"network error: {getattr(exc, 'reason', exc)}") from None
+
+
+def _regain(headers) -> int:
+    """Minutes until the ad account's call limit lets us in again (X-Business-Use-Case-Usage), 0 when not said."""
+    try:
+        usage = json.loads(headers.get("x-business-use-case-usage") or "{}")
+        return max(int(u.get("estimated_time_to_regain_access") or 0) for rows in usage.values() for u in rows)
+    except (AttributeError, TypeError, ValueError):
+        return 0
+
+
+def patient(fn, *args, until: float = 0, **kwargs):
+    """fn(...), waiting out Meta's call limit until the time `until`: a call refused for the limit was not carried
+    out, so it is safe to send again. The limit of a development-tier app fills in a minute of work and opens again
+    within about five."""
+    while True:
+        try:
+            return fn(*args, **kwargs)
+        except ApiError as exc:
+            if not limited(exc) or time.time() + LIMIT_PAUSE > until:
+                raise
+            time.sleep(LIMIT_PAUSE)
 
 
 def get(path: str, **params) -> dict:
@@ -133,6 +157,7 @@ def get_fields(path: str, full: str, minimal: str, **params):
         return get(path, fields=minimal, **params)
 
 
+LIMIT_PAUSE = 30           # seconds between two tries while the limit is full
 LIMIT_CODES = (4, 17, 32, 613, 80000, 80001, 80002, 80003, 80004)
 # Meta makes no ad from a post while the token's app is not Live: every read works, the campaign and the ad set are
 # made, and the ad itself is refused — in the language of the token's user
@@ -159,7 +184,7 @@ def uncertified(exc: Exception) -> bool:
 
 
 def limited(exc: Exception) -> bool:
-    """Meta refused only for its call limit of the hour: the answer is not known, never a no."""
+    """Meta refused only for its call limit: the answer is not known, never a no."""
     return getattr(exc, "code", None) in LIMIT_CODES
 
 
@@ -173,7 +198,8 @@ def explain(exc: Exception) -> str:
         return ("The Meta ads token is invalid or expired. Create a System User token (Business Settings → System "
                 "users → Generate token) and put it in data/.env as META_ADS_ACCESS_TOKEN, then sh apply-env.sh.")
     if code in LIMIT_CODES:
-        return "Meta API rate limit reached — try again in about an hour."
+        return (f"Meta API rate limit reached — it opens again in about {getattr(exc, 'wait', 0) or 5} minutes "
+                "(never say an hour)")
     if code in (10, 200, 294) or (isinstance(code, int) and 200 <= code < 300):
         return (f"The Meta token lacks a permission or an asset ({exc}). Needed: ads_read, ads_management, "
                 "pages_show_list, pages_read_engagement, instagram_basic, and the ad account, the page and the "

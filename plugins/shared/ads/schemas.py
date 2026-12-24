@@ -59,10 +59,11 @@ ADS_PAUSE = {
 ADS_BOOST_PREPARE = {
     "name": "ads_boost_prepare",
     "description": (
-        "Prepare a Meta ad (Instagram, optionally Facebook too) in the client's ad account: campaign, ad set and ad — "
-        "all PAUSED, with a lifetime budget = daily_budget × days (a hard cap: the ad can never spend more). Nothing "
-        "is spent and you cannot start it: it returns a boost_id and a preview; the user starts it only with "
-        "ads_activate and a Telegram confirmation button. What the ad shows — exactly one of: post (the client's "
+        "Plan a Meta ad (Instagram, optionally Facebook too) for the client's ad account and have Meta validate it, with "
+        "a lifetime budget = daily_budget × days (a hard cap: the ad can never spend more). NO campaign is made and "
+        "nothing is spent: it returns a boost_id and a preview; the campaign is made only by ads_activate, after "
+        "the user says yes, says whether it is to be made switched on or paused, and taps the Telegram confirmation "
+        "button. What the ad shows — exactly one of: post (the client's "
         "OWN Instagram post or Reels) or media (a video or picture file the client sent — the path from the chat or a "
         "MEDIA line; uploaded to the ad account, NOT posted to the profile; needs text). Goals: messages — people "
         "write to Instagram Direct, where the shop's seller bot answers and saves the lead (the best for sales); "
@@ -79,6 +80,8 @@ ADS_BOOST_PREPARE = {
     "parameters": {
         "type": "object",
         "properties": {
+            "replaces": {"type": "string", "description": "The boost_id of the plan this one changes (another budget, "
+                                                          "days, place, audience...): the old plan is dropped by itself"},
             "post": {"type": "string", "description": "The client's own post's link (instagram.com/p/... or "
                                                       "/reel/...), shortcode or media id — or leave out and give media"},
             "media": {"type": "string", "description": "Absolute path of a video (mp4, mov) or picture (jpg, png) the "
@@ -166,10 +169,16 @@ ADS_CHECK = {
 ADS_ACTIVATE = {
     "name": "ads_activate",
     "description": (
-        "Start (or discard) a boost that targetolog prepared — it spends the client's money. action activate: call "
-        "it only in the user's chat, after the user has seen the boost's preview and said to start it; Telegram "
-        "then shows the user the exact budget and confirm / deny buttons, and nothing runs without their tap. "
-        "action discard: deletes the paused campaign when the user does not want it (no confirmation needed, "
+        "Make (and start, or discard) the ad that targetolog planned — it can spend the client's money. A plan is "
+        "only words: no campaign exists in the ad account until this tool is called and the user taps the button. "
+        "action activate: call it only in the user's chat, after the user has seen the plan and said yes to making "
+        "the campaign, AND has said how — start active (made and switched on: it spends after Meta's review) or "
+        "start paused (made in the ad account with the campaign, ad set and ad all PAUSED: nothing runs, nothing is "
+        "spent). start is the user's own word; when they have not said it, ask them — never choose it yourself. "
+        "Telegram then shows the user the settings, the choice and confirm / deny buttons, and nothing is made "
+        "without their tap. A campaign made paused is switched on later only when the user asks: call it again "
+        "with start active, which asks with a new button. "
+        "action discard: drops the plan when the user does not want it (no confirmation needed, "
         "nothing is spent). Never call it from a cron job or on your own initiative."
     ),
     "parameters": {
@@ -177,6 +186,10 @@ ADS_ACTIVATE = {
         "properties": {
             "boost_id": {"type": "string", "description": "The boost_id from targetolog's result"},
             "action": {"type": "string", "enum": ["activate", "discard"], "description": "Default activate"},
+            "start": {"type": "string", "enum": ["active", "paused"],
+                      "description": "How the user said the campaign is to be made: active — made and switched on; "
+                                     "paused — made, nothing runs until they ask. Required for a plan (their word, "
+                                     "not your guess); for a campaign already made paused, active switches it on"},
         },
         "required": ["boost_id"],
     },

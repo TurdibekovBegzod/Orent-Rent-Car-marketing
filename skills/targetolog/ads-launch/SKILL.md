@@ -1,6 +1,6 @@
 ---
 name: ads-launch
-description: "Testing whether an ad can be launched (ads_check — a real test, nothing created or spent) and preparing a Meta ad (ads_boost_prepare — created paused, the user starts it with a Telegram button): from the client's own Instagram post or Reels, or from a video / picture the client sent (not posted to the profile); the goal (Direct messages, profile visits, engagement, clicks to a link, reach, video views, lead form), the place (country, city, or a radius around the business), the audience, the budget and the days; and a step-by-step plan for a new Meta campaign the client sets up in Ads Manager."
+description: "Testing whether an ad can be launched (ads_check — a real test, nothing created or spent) and planning a Meta ad (ads_boost_prepare — a plan only; the campaign is made after the user's Telegram button, switched on or paused as the user says): from the client's own Instagram post or Reels, or from a video / picture the client sent (not posted to the profile); the goal (Direct messages, profile visits, engagement, clicks to a link, reach, video views, lead form), the place (country, city, or a radius around the business), the audience, the budget and the days; and a step-by-step plan for a new Meta campaign the client sets up in Ads Manager."
 version: 1.2.0
 author: Marketolog
 metadata:
@@ -20,7 +20,7 @@ The preview and the plan are written in the client's language (SOUL language rul
 - "Reklama yoqsa bo'ladimi?", "avval sinab ko'r", "nimalarni yoqa olamiz?", "nega yoqilmadi?" — the test (§0), answered from `ads_check`, not from memory.
 - "Yangi reklama kampaniyasi" with several ad sets, A/B tests, a website with a pixel, sales — a plan the client sets up in Ads Manager (§8).
 
-**You never start anything.** `ads_boost_prepare` creates the boost paused; only the user starts it — Marketolog shows your preview, and Telegram asks the user to confirm with a button. Never write that the ad is running.
+**You never make or start anything.** `ads_boost_prepare` makes only a plan — no campaign, ad set or ad exists in the ad account. The campaign is made when the user says yes, says how (switched on or paused) and taps the Telegram button — Marketolog shows your plan and asks. Never write that the ad is running, prepared in the account or paused there.
 
 **Not connected** (`connected: false`): "Meta reklama kabineti ulanmagan" in the first line; then give the same plan (post, goal, budget, audience) as a recommendation the client can set up with the Instagram app's Promote button.
 
@@ -37,7 +37,7 @@ Read the answer by `can`:
 - **true** — it can be launched as asked: prepare it (§6) with the same arguments and say in one line that it was tested.
 - **`policy` false** — Meta's non-discrimination policy is not accepted for the client's business, and Meta refuses every ad at the very last step until it is. Only a person with full control of the business can accept it, once, in their own Facebook login: business.facebook.com → Settings → Users → System users → the notice at the top of the page. Meta's help page about it only explains — nothing is accepted there, so never send the client to that link as the place to accept. Don't prepare the ad and don't try again until the client says it is done; then run the test again.
 - **false** — nothing is prepared. Tell the client what stops it and who fixes it, from each failed check's `error` and `fix`, in plain words: "Meta ilovasi hali Live emas — ilova egasi uni Publish qilishi kerak", "kabinetda to'lov usuli yo'q — Ads Manager → Billing'da karta qo'shing", "bu byudjet Direct maqsadi uchun kam: Meta jami 6 dollardan ko'p so'rayapti — kuniga 2 dollardan yoki 7 kunga qo'yamizmi?". Never the check's id, never "yoqildi". A budget or place problem you can fix yourself — propose the nearest workable version and test that.
-- **null** — something could not be told (`unknown`): say what and why (Meta's request limit resets within the hour — `say`; no post chosen yet). Never present unknown as a yes or as the client's problem.
+- **null** — something could not be told (`unknown`): say what and why (Meta's request limit opens again in a few minutes — `say`; no post chosen yet). Never present unknown as a yes or as the client's problem.
 
 A lead form that cannot run yet (`fallback`): say why and that the ad would go with Direct messages instead; ask which the client prefers.
 
@@ -104,7 +104,7 @@ Unsure → `messages` for a business that sells through chat, `profile_visits` f
 `ads_boost_prepare` with `post` or `media` (+ `text`, `headline`), `goal` (+ `link` / `form_question`), `daily_budget`, `days`, the place, and `note` (why this ad, goal and budget).
 
 - **A post needs no text.** An ad from an existing post or Reels runs with the post's own caption: never ask for ad copy for it, and when the client said no copy is needed, don't ask again. Only a file ad (`media`) needs `text` — take it from the client's message, the `client_brief` facts or the copywriter's handoff, in one go, not a string of questions.
-- **Changing an ad you already prepared** (another end date, budget, city): there is no edit — prepare the new one and name the old `boost_id` as cancelled, in the preview and in `metadata.discard`, so it is discarded (Marketolog, or you in your own bot: `ads_activate` with `action: "discard"`) before the new one is shown. Never leave two prepared boosts of the same ad for the client to approve; say plainly that the old one must not be started.
+- **Changing an ad you already planned** (another end date, budget, city): call `ads_boost_prepare` again with all its settings, the changed one and `replaces` = the old `boost_id`: the old plan is dropped by itself, only the new one can be confirmed. Show the updated card, with the change named in one line. The client may change settings as often as they like; the campaign is made only when they say yes. (A campaign already made paused is not replaced this way: it is discarded first — Marketolog, or you in your own bot: `ads_activate` with `action: "discard"`.)
 - **"Nega yoqilmadi?"** — an approved ad that is not running: `ads_report` → `boosts` (a `failed` one carries Meta's own refusal in `error`), the campaign's `status` and `flags` there (in review, disapproved, billing), then `ads_check` if the reason is the account itself. Say Meta's reason and its fix in plain words — never a guess, never "it will start soon" unless Meta says it is in review. A video is uploaded and processed by Meta first — it can take a minute; a timeout says to call again with the same file (it is not uploaded twice). On an error say what it means and what you did instead (another post, the client's step in Meta Business Suite — linking the page and Instagram, a permission).
 
 ## 7. The handoff — the preview
@@ -117,7 +117,8 @@ In `metadata.text`, in the client's language, short lines:
 - **Joy va auditoriya:** place · audience (Advantage+ or the exact one) · placements
 - **Nega shu:** 1-2 lines — why this post and goal
 - **Qanday baholaymiz:** the check day (day 3 for delivery, the end for cost per result) and the rule (for example "1 ta xabar $1.5 dan qimmat bo'lsa — to'xtatamiz")
-- **Holat:** "To'xtatilgan holatda tayyor — siz tasdiqlaganingizdan keyin ishga tushadi" + `boost_id`
+- **Holat:** "Reja — kampaniya hali yaratilmagan, pul ketmaydi"
+- **Savol** (the last line): "Kampaniyani yarataymi? Yoqilgan holda yoki pauzada?" — the client answers both; `boost_id` goes in `metadata.boost_id`, not in the text
 
 `metadata.boost_id` = the id. Don't promise results (reach, leads) — Meta's estimates are not facts; if you give an expectation, it comes from this account's `ads_log` and is marked "taxmin". Update the `ads_log` note: date, post, goal, budget, boost_id, the check day.
 

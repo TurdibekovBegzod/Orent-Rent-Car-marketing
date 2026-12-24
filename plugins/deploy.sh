@@ -9,6 +9,9 @@ cd "$(dirname "$0")/.."
 
 [ $# -eq 0 ] && set -- analitik content-maker copywriter designer targetolog marketolog
 TS=$(date +%Y%m%d-%H%M%S)
+# Konteynerdagi hermes foydalanuvchisi: .env dagi HERMES_UID, bo'lmasa 10000 (install.sh va apply-env.sh dagidek)
+HUID=$(sed -n 's/^HERMES_UID=\([0-9][0-9]*\).*/\1/p' .env 2>/dev/null | tail -1); HUID=${HUID:-10000}
+own() { [ "$(id -u)" = "$HUID" ] || chown -R "$HUID:$HUID" "$@"; }
 
 for prof in "$@"; do
     home="data/profiles/$prof"; [ "$prof" = marketolog ] && home=data     # default profil — data/ ning o'zi
@@ -39,7 +42,7 @@ for prof in "$@"; do
     done
     mv "$build/$name" "$dst/$name"
     rmdir "$build"
-    chown -R 10000:10000 "$dst"
-    [ -d "data/backups/plugins-$prof-$TS" ] && chown -R 10000:10000 "data/backups/plugins-$prof-$TS"
+    own "$dst"
+    if [ -d "data/backups/plugins-$prof-$TS" ]; then own "data/backups/plugins-$prof-$TS"; fi
     echo "$prof: $name → $dst/$name ($(find "$dst/$name" -name '*.py' | wc -l) ta .py). config: plugins.enabled: [$name]"
 done

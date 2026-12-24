@@ -5,7 +5,7 @@ Faqat targetolog ko'radi (`skills.external_dirs: [/opt/marketolog/skills/targeto
 | Skill | Vazifasi |
 |---|---|
 | `ads-analysis` | O'z reklama kabineti natijalari (`ads_report`): maqsadli natija narxi (TCPR), qaror tartibi — ma'lumot chegarasi 3 × TCPR, 7-kun yetkazish tekshiruvi, to'xtatish / davom / kreativ almashtirish / +20% kengaytirish, charchoq (frequency, CTR, CPM), learning, halollik qoidalari, `ads_log` |
-| `ads-launch` | Post / Reels boost'i (`ads_boost_prepare` — to'xtatilgan holatda, foydalanuvchi Telegram tugmasi bilan yoqadi): post tanlash, maqsad, auditoriya va joy, byudjet va kunlar, preview; Ads Manager'da yangi kampaniya rejasi |
+| `ads-launch` | Post / Reels boost'i (`ads_boost_prepare` — faqat reja; kampaniya foydalanuvchining Telegram tugmasidan keyin yaratiladi, yoqilgan yoki pauzada — o'zi aytadi): post tanlash, maqsad, auditoriya va joy, byudjet va kunlar, preview; Ads Manager'da yangi kampaniya rejasi |
 
 Manba: qaror tizimi, tahlil qoidalari va Meta strategiyasi PhotoBuy loyihasining targetolog playbook'laridan
 moslashtirildi — ular [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) (MIT,

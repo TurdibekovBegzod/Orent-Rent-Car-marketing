@@ -125,10 +125,13 @@ to'xtaydi (Telegram polling to'qnashadi). Bitta gateway hammasini ko'taradi (`ga
   yangilanadi (Hermes'ning `/new` i bilan, "🔄 Jamoa ko'rsatmalari yangilandi" deb) — shu chatda Kanban ishi ketayotgan
   bo'lsa, u tugagach.
 
-**Reklama pulini faqat foydalanuvchi yoqadi.** targetolog boost'ni kabinetda to'xtatilgan (PAUSED) holatda, jami limit
-bilan (kuniga × kun — `lifetime_budget`) tayyorlaydi va `boost_id` + preview qaytaradi. Marketolog preview'ni yuboradi;
-foydalanuvchi "yoq" desa, `ads_activate` chaqiriladi va Hermes Telegram'da byudjet yozilgan tasdiq tugmalarini
-chiqaradi. Ikki qulf (`plugins/shared/ads/boost.py`): `pre_tool_call` → Hermes'ning tasdiq tugmalari (plugin qoidasida
+**Reklama pulini faqat foydalanuvchi yoqadi.** targetolog reklamani faqat **reja** qilib tayyorlaydi (`ads_boost_prepare`:
+sozlamalar Meta'ning o'z tekshiruvidan o'tadi, jami limit kuniga × kun — `lifetime_budget`) va `boost_id` + preview
+qaytaradi — **kabinetda hech narsa yaratilmaydi**. Marketolog rejani yuboradi va so'raydi: "Kampaniyani yarataymi?
+Yoqilgan holda yoki pauzada?". Foydalanuvchi "ha" deb holatini o'zi aytgach, `ads_activate` (`start`: `active` yoki
+`paused`) chaqiriladi va Hermes Telegram'da sozlamalar va tanlov yozilgan tasdiq tugmalarini chiqaradi; tugmadan keyingina
+kampaniya yaratiladi. Pauzada yaratilgan kampaniya foydalanuvchi "yoq" demaguncha yonmaydi — yoqish yana alohida tugma bilan.
+Tugma faqat o'zi ko'rsatgan tanlov uchun hisoblanadi (pauzaga bosilgan tugma bilan yoqib bo'lmaydi). Ikki qulf (`plugins/shared/ads/boost.py`): `pre_tool_call` → Hermes'ning tasdiq tugmalari (plugin qoidasida
 "smart" LLM tasdig'i ishlamaydi, javob bo'lmasa, cron va one-shot'da bloklanadi); `post_approval_response` shu boost
 uchun bosilgan tugmani yozadi — tool tugmasiz ishlamaydi (yolo/approve rejimlari ham yozuv qoldirmaydi).
 

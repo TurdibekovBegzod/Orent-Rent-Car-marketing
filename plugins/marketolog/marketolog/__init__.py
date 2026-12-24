@@ -1,6 +1,7 @@
 """marketolog plugin — Marketolog delegates through Kanban; its tools act on the client's own accounts, each behind
 the user's Telegram button:
-- ads_activate: starting (or discarding) a boost that targetolog prepared PAUSED (ads/boost.py);
+- ads_activate: making the campaign of an ad that targetolog planned — switched on or paused, as the user says —
+  after the user's button, or discarding the plan (ads/boost.py);
 - instagram_post_prepare / instagram_publish: posting the team's finished work to the client's Instagram now or at a
   set time (publish/tools.py; a gateway thread posts the scheduled ones).
 Two hooks guard both: pre_tool_call sends the call to Hermes' approval buttons in Telegram, post_approval_response

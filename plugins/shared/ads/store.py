@@ -1,7 +1,9 @@
 """Prepared boosts and the ad actions taken, in /opt/data/ads/ads.db (the Marketolog profile's home, so the
 targetolog worker that prepares a boost and Marketolog that activates it read the same rows).
 
-  boosts   one prepared boost: prepared → activating → active | failed;  prepared → discarded (or expired after TTL)
+  boosts   one prepared boost: prepared → activating → active | failed;  prepared → discarded (or expired after TTL).
+           prepared = a plan; its campaign is made only while activating (Meta's call limit puts it back). A
+           campaign the user asked to be made paused is prepared too, with its ids and a snapshot in the payload
   actions  pause / activate / discard log: when, what, why"""
 
 import json
@@ -71,6 +73,13 @@ def claim(boost_id: str, to: str) -> bool:
         return cur.rowcount == 1
 
 
+def update(boost_id: str, payload: dict) -> None:
+    """Keep what was added to a boost: the ids of the campaign made after the user's button."""
+    with closing(_db()) as conn:
+        conn.execute("UPDATE boosts SET payload = ?, updated = ? WHERE id = ?",
+                     (json.dumps(payload, ensure_ascii=False), time.time(), boost_id))
+
+
 def finish(boost_id: str, status: str, result: dict) -> None:
     with closing(_db()) as conn:
         conn.execute("UPDATE boosts SET status = ?, updated = ?, result = ? WHERE id = ?",
@@ -90,6 +99,11 @@ def recent(limit: int = 10) -> list:
         item = {"boost_id": b["id"], "status": "expired" if b["expired"] else b["status"],
                 "prepared": _iso(b["created"]), "post": shows.get("url") or shows.get("label"), "goal": p.get("goal"),
                 "total_limit": p.get("total_text"), "campaign_id": p.get("campaign_id")}
+        if b["status"] == "prepared" and not p.get("campaign_id"):
+            item["note"] = "a plan only: no campaign exists in the ad account until the user confirms"
+        elif b["status"] == "prepared":
+            item["note"] = ("its campaign is made and PAUSED in the ad account: it runs only when the user says to "
+                            "switch it on (ads_activate start active, a new button)")
         if b["status"] != "prepared":
             item["changed"] = _iso(b["updated"])
         if result.get("error"):                 # approved, but Meta did not start it: its own words, with the fix

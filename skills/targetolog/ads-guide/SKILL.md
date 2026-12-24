@@ -25,7 +25,7 @@ metadata:
 1. **Answer the question asked, in plain Uzbek, short.** "Farqi nima" → the difference in 2-4 lines and one example; "qanday turlar bor" → the menu below, grouped, one line each. Never a lecture; no English jargon without the Uzbek word next to it the first time ("qamrov (reach)").
 2. **Tie it to this account's own numbers**, not internet averages: `ads_report` (90 days) or the `ads_history` / `ads_log` notes — e.g. a Direct conversation about $0.35, 1 000 reach about $0.07, a profile visit about half a cent (check them again: prices move). Never a price from another account or a general figure from memory. No numbers yet → say they come after the first test.
 3. **Recommend one** for the client's aim (first) and say why in one line; the others after it.
-4. **End with the one decision you need** ("Qaysi postni?", "Kuniga qancha?") and offer to prepare it paused — the client starts it with the button.
+4. **End with the one decision you need** ("Qaysi postni?", "Kuniga qancha?") and offer to plan it — nothing is made in the ad account until the client says yes and taps the button, and they say whether it is made switched on or paused.
 
 ## The menu — what we can launch (ads_boost_prepare `goal`)
 
@@ -57,7 +57,7 @@ Reach vs impressions in one line: reach — "ko'proq odam bir marta", impression
 
 **Kimga:** standart — Meta o'zi topadi (Advantage+), 18+. Yosh yoki jinsni faqat kerak bo'lsa toraytirish; tor auditoriya qimmatlashadi.
 
-**Pul:** byudjet — kunlik summa × kunlar, umumiy chegara qat'iy; reklama doim to'xtatilgan holda tayyorlanadi, yoqish va to'xtatish faqat mijozning tugmasi bilan.
+**Pul:** byudjet — kunlik summa × kunlar, umumiy chegara qat'iy; avval faqat reja tuziladi, kabinetda hech narsa yaratilmaydi; kampaniyani yaratish, yoqish va to'xtatish faqat mijozning tugmasi bilan. Yoqilgan holda yoki pauzada yaratilishini mijozning o'zi aytadi.
 
 ## How to do it in Telegram — when the client asks "qanday yoqaman?", "nima yuboray?", "qanday qilinadi?"
 
@@ -80,7 +80,7 @@ Give the steps for **their** goal only, numbered, each step one line, with the e
 
 **5. Men nima so'rayman** (only what is missing): qaysi post, qayer, byudjet va kunlar, maqsad; lid formada — formadagi qo'shimcha savol (ixtiyoriy); havolada — sayt yoki bot havolasi.
 
-**6. Siz nima ko'rasiz:** reklama to'xtatilgan holda tayyorlanadi, keyin oynada hammasi yoziladi (post, maqsad, joy, kuniga × kun = jami chegara) va ikki tugma: **✅ Tasdiqlash** / **❌ Bekor qilish**. Tasdiqlasangiz — Meta tekshiruvidan keyin (daqiqalar–soatlar) ishlay boshlaydi. Bekor qilsangiz — hech narsa sarflanmaydi.
+**6. Siz nima ko'rasiz:** avval reja chiqadi (post, maqsad, joy, kuniga × kun = jami chegara) — kabinetda hali hech narsa yaratilmagan. "Ha" deb, kampaniya **yoqilgan holda** yoki **pauzada** yaratilishini aytasiz. Keyin ikki tugma chiqadi: **✅ Tasdiqlash** / **❌ Bekor qilish**. Tasdiqlasangiz — kampaniya yaratiladi: yoqilgan holda bo'lsa, Meta tekshiruvidan keyin (daqiqalar–soatlar) ishlay boshlaydi; pauzada bo'lsa, siz "yoq" demaguningizcha ishlamaydi. Bekor qilsangiz — hech narsa yaratilmaydi va sarflanmaydi.
 
 **7. To'xtatish:** "<reklama nomi>ni to'xtat" yoki "oxirgi reklamani to'xtat" deb yozing — yana tasdiq oynasi chiqadi.
 
@@ -128,7 +128,7 @@ When the client asks how retargeting works or how to launch it, teach it in this
 > Tayyor auditoriya: "«СРМ база» auditoriyasiga yangi yil aksiyasi Reels'ini Direct uchun ko'rsat, kuniga 2$, 7 kun"
 > Ads Manager'da yaratilgandan keyin: "«Lid forma · ochib yubormagan · 30 kun» auditoriyasiga lid forma reklamasi, kuniga 3$, 5 kun"
 
-Then — inside Batafsil, not in the visible part — say what happens, as in the Telegram steps: you ask only what is missing (post, goal, audience, city, money), the ad is prepared paused, Advantage+ is switched off so it goes **only** to that audience, and the client starts it with the button.
+Then — inside Batafsil, not in the visible part — say what happens, as in the Telegram steps: you ask only what is missing (post, goal, audience, city, money), the ad is planned (nothing is made in the ad account), Advantage+ is switched off so it goes **only** to that audience, and the campaign is made — switched on or paused, as the client says — only with the button.
 
 **4. When the audience must be made by hand — Ads Manager steps** (give them only for the audience the client needs; Russian Ads Manager names in brackets):
 1. Ads Manager → ☰ → **Audiences** (Аудитории) → **Create audience** (Создать аудиторию) → **Custom audience** (Индивидуально настроенная аудитория).

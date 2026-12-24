@@ -3,8 +3,8 @@ the job needs:
 
 ads/           ads_report (toolset ads_read — the own ad account's results, computed in code), ads_check (ads_read too
                — can an ad be launched now: a real test, nothing created or spent); cron gets only these two,
-               ads_pause, ads_boost_prepare (toolset ads — a PAUSED
-               boost of an own post); ads_activate (toolset ads_activate — enabled only for the targetolog's own
+               ads_pause, ads_boost_prepare (toolset ads — a plan of an ad
+               from an own post or a file: nothing is made in the ad account); ads_activate (toolset ads_activate — enabled only for the targetolog's own
                Telegram bot, never in Kanban: starts a boost after the user's approval button, the same two locks
                as Marketolog's)
 social_media/  instagram_insights only — the own account's posts, to pick the one worth boosting (official API, free)

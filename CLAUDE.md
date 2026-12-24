@@ -7,7 +7,7 @@ the target history, trends, the weekly report; only the needed part, for the one
 read), **content-maker** (plans, video scripts, AI video prompts, video lessons), **copywriter** (content and sales copy,
 customer psychology) and **designer** (static visuals built in code — colours, gradients, the client's photos, exact
 text, logo and checks from its own Pillow tools; no image generator) and **targetolog** (the client's own Meta ad account: results
-and stop / keep / scale decisions, boosts of own posts prepared PAUSED). Talk to the user in Uzbek (Latin script) unless they
+and stop / keep / scale decisions, ads from own posts as a plan — the campaign is made only after the user's button). Talk to the user in Uzbek (Latin script) unless they
 write in another language.
 
 Owner's decisions (2026-10-20): **every profile runs on the Claude subscription** (`anthropic`, `claude-sonnet-5-5`,
@@ -83,7 +83,9 @@ SSH with its own deploy key (GitHub → Settings → Deploy keys).
   session costs a lot of tokens). Never test on the user's Telegram chat without asking.
 - Instagram API (official, free): only the team's own account, whose token is in `data/.env` (`INSTAGRAM_*`, read by
   every profile from there); the analitik's and targetolog's `instagram_insights`. Never print the token or the secret.
-- Meta ad account (`META_*` in `data/.env`, Marketing API): spending is the client's money. Only Marketolog's
+- Meta ad account (`META_*` in `data/.env`, Marketing API): spending is the client's money. `ads_boost_prepare` makes
+  a plan only — nothing in the ad account; the campaign is made by `ads_activate` after the user's button, switched
+  on or paused as the user says (`start`), and a paused one is switched on only by another button. Only Marketolog's
   `ads_activate` starts an ad, and only after the user's Telegram approval button (two locks in
   `plugins/shared/ads/boost.py` — keep both). Never run `ads_boost_prepare`, `ads_pause` or `ads_activate` against the
   live account in tests without asking; test the ads code offline with a fake `api.call`.
