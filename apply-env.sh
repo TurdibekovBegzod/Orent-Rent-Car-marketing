@@ -5,7 +5,7 @@
 #      hammaga Claude obunasi tokeni (CLAUDE_CODE_OAUTH_TOKEN), ElevenLabs, CHAT_CONTEXT_LIMIT; Apify — analitik, content-maker,
 #      designer; Tavily (web qidiruv) — analitik, content-maker, copywriter, designer. OPENAI_API_KEY va Gemini kaliti hech
 #      kimga berilmaydi (ishchida qolgan bo'lsa — o'chiriladi). Ko'chirilmaydi: API_SERVER_KEY (faqat Marketolog'ga),
-#      INSTAGRAM_*, META_* (reklama kabineti), COMPANY_NAME, TIMEZONE (toollar data/.env dan o'zi o'qiydi). Ro'yxatda
+#      INSTAGRAM_*, META_* (reklama kabineti), COMPANY_NAME, CLIENT_CITY, TIMEZONE (toollar data/.env dan o'zi o'qiydi). Ro'yxatda
 #      yo'q yangi kalit — hammaga; faqat agentning o'zida bor kalit (masalan NOTION_API_KEY) tegilmaydi.
 #      Har agentning o'z boti: TELEGRAM_<AGENT>_BOT_TOKEN (MARKETOLOG, ANALITIK, CONTENT_MAKER yoki CONTENT_MANAGER,
 #      COPYWRITER, DESIGNER, TARGETOLOG) → o'sha profilning TELEGRAM_BOT_TOKEN i (Hermes faqat shu nomni o'qiydi) va
@@ -41,7 +41,7 @@ fi
 python3 - <<'EOF'
 import os, re, sys
 
-MAIN_ONLY = re.compile(r"^(TELEGRAM_|API_SERVER_KEY$|INSTAGRAM_|META_|COMPANY_NAME$|TIMEZONE$)")
+MAIN_ONLY = re.compile(r"^(TELEGRAM_|API_SERVER_KEY$|INSTAGRAM_|META_|COMPANY_NAME$|CLIENT_CITY$|TIMEZONE$)")
 WORKERS = ("analitik", "content-maker", "copywriter", "designer", "targetolog")
 # Only what each worker needs (every agent runs on the Claude subscription; voice is ElevenLabs). A key of this list
 # that a worker doesn't need is not written and is removed from its .env; a key in no list goes to everyone.

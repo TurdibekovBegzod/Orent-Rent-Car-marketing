@@ -23,7 +23,7 @@ metadata:
 ## How to answer
 
 1. **Answer the question asked, in plain Uzbek, short.** "Farqi nima" → the difference in 2-4 lines and one example; "qanday turlar bor" → the menu below, grouped, one line each. Never a lecture; no English jargon without the Uzbek word next to it the first time ("qamrov (reach)").
-2. **Tie it to this account's own numbers**, not internet averages: `ads_report` (90 days) or the `ads_history` / `ads_log` notes — e.g. a Direct conversation about $0.35, 1 000 reach about $0.07, a profile visit about half a cent. No numbers yet → say they come after the first test.
+2. **Tie it to this account's own numbers**, not internet averages: `ads_report` (90 days) or the `ads_history` / `ads_log` notes — e.g. a Direct conversation about $0.35, 1 000 reach about $0.07, a profile visit about half a cent (check them again: prices move). Never a price from another account or a general figure from memory. No numbers yet → say they come after the first test.
 3. **Recommend one** for the client's aim (first) and say why in one line; the others after it.
 4. **End with the one decision you need** ("Qaysi postni?", "Kuniga qancha?") and offer to prepare it paused — the client starts it with the button.
 
@@ -139,7 +139,8 @@ Then — inside Batafsil, not in the visible part — say what happens, as in th
 
 **5. Advice for a retarget ad** (one or two lines, only what fits):
 - Matn boshqacha: bu odamlar sizni biladi — tanishtiruv emas, to'g'ridan-to'g'ri taklif: aniq narx, chegirma yoki bonus, muddat ("faqat shu hafta"), mijoz fikri.
-- Byudjet kichik: auditoriya kichik, kuniga 2–5$ yetadi.
+- Byudjet: summani mijoz aytadi — "Kuniga qancha sarflamoqchisiz?". Never write that a sum is enough; suggest one only from this account's own cost per result (`ads_report`), and say so. The sums in the examples above only show how to write the message.
+- Odamning shaxsiy holatiga ishora qilmang ("pulingiz yo'q", "mashinangiz buzilganmi, qarzingiz bormi") — Meta bunday matnni rad etadi; taklifning o'zini ayting.
 - Chastota (bir odamga necha marta): 2–4 normal; 6 dan oshsa reklama zeriktiradi — yangi video kerak (`ads-analysis`).
 - Auditoriya 1000 kishidan kam bo'lsa Meta deyarli ko'rsatmaydi — muddatni uzaytiring yoki ikkita auditoriyani birga oling.
 - Butun shahar yoki viloyat bilan — kichik radius auditoriyani yana toraytiradi.

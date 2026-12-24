@@ -21,7 +21,7 @@ chatdan kutubxonaga qo'shilmaydi (`book_ingest` Gemini edi) — mavjud kitoblar 
 | `data/client/` | Standart mijoz: nomi va akkaunti `data/.env` da (`COMPANY_NAME`, `INSTAGRAM_USERNAME`; `client.json` — zaxira) + har agent uchun profil (brend, auditoriya, xizmatlar, nima ishlaydi; dizaynerga brend kit) + `brand/` (logo, brend shrifti) — git'ga tushmaydi, namuna: `client.example/` |
 | `data/fonts/` | Dizayner matn qatlami shriftlari (Google Fonts: Inter, Manrope, Rubik, Nunito, Oswald, Bebas Neue, Playfair Display, Roboto Slab, EB Garamond, Lobster) — `install.sh` yuklaydi |
 | `knowledge/<profil>/`, `knowledge/shared/` | Kitob va video darslik kutubxonalari — `data/` dan tashqarida, git'da (`inbox/` dan tashqari); konteynerga `/opt/marketolog/knowledge` sifatida ulanadi (pastda batafsil) |
-| `apply-env.sh` | `data/.env` o'zgargach: kalitlarni ishchi agentlarning `.env` iga tarqatadi (Telegram, `INSTAGRAM_*`, `META_*`, `COMPANY_NAME`, `TIMEZONE` dan tashqari — ularni toollar `data/.env` dan o'zi o'qiydi), SOUL'larni yangilaydi, restart qilib `telegram connected` ni kutadi; Kanban'da ish ketayotgan bo'lsa to'xtaydi |
+| `apply-env.sh` | `data/.env` o'zgargach: kalitlarni ishchi agentlarning `.env` iga tarqatadi (Telegram, `INSTAGRAM_*`, `META_*`, `COMPANY_NAME`, `CLIENT_CITY`, `TIMEZONE` dan tashqari — ularni toollar `data/.env` dan o'zi o'qiydi), SOUL'larni yangilaydi, restart qilib `telegram connected` ni kutadi; Kanban'da ish ketayotgan bo'lsa to'xtaydi |
 | `install.sh` | Toza o'rnatish (shablon): oltita profilni hozirgi tuzilmada quradi (shriftlar ham; rasm generatori yo'q) |
 | `nginx/marketolog.turkishbaby.uz.conf` | Serverdagi nginx konfig nusxasi (HTTPS, WebSocket, login rate-limit) |
 | `profiles/<profil>/SOUL.md` | Profillarning xarakteri — **shablon** (mijoz ma'lumotisiz, `{{CLIENT_*}}` joylari bilan). Marketolog: Hermes id `default`, ko'rinadigan nomi `marketolog` |
@@ -213,7 +213,7 @@ Yakuniy matnlar mijoz tilida, brend ovozida: kontent va sotuv matni, mijoz psixo
 | Model | `claude-sonnet-5-5` (Claude obunasi, hamma profil bir xil) |
 | Yoqilgan toollar | content, documents, library, web, file, vision, skills, memory |
 | O'chirilgan toollar | instagram, meta_ads, video_watch, youtube, video, tts, image_gen, computer_use, terminal, cronjob, code_execution, browser |
-| Skill'lar | repodan: `content-copywriting`, `sales-copywriting` (`skills/copywriter/`), `knowledge-library` (`skills/shared/`); lokal: humanizer |
+| Skill'lar | repodan: `content-copywriting`, `sales-copywriting`, `chat-humanizer` (`skills/copywriter/`), `knowledge-library` (`skills/shared/`); lokal: humanizer |
 | Kutubxona | o'zi: `knowledge/copywriter/` (Halbert "The Boron Letters" — 25 bob); umumiy: `knowledge/shared/` (Hopkins "Scientific Advertising" — 21 bob, Schwartz "Breakthrough Advertising" — 14 bob + kirish) |
 
 Noldan yaratish: `sh install.sh`.
@@ -309,6 +309,7 @@ skills:
 | `video-deep-analysis` | shared | Videoni chuqur tahlil: har kesish, ritm, musiqa bilan moslik, ranglar, nutq, ekran matni — maydonlar va o'qish; raqobatchi reklama videosi nega sotadi |
 | `content-copywriting` | copywriter | Kontent matni (qiziqish va ishonch): caption (1-qator ≤125), karusel, foydali/ekspert post, keys hikoyasi, maqola, story, bio ≤150; yumshoq CTA; o'lchov — qamrov, saqlash, engagement |
 | `sales-copywriting` | copywriter | Raqobatchilar reklamasidan usullar (analitikning `competitor` eslatmasi), mijoz psixologiyasi xaritasi (og'riq, istak, qo'rquv, xaridga to'siq, undovchi, mijozlar so'zlari — dalil yoki "taxmin"; `audience_insights` eslatmasi, manbalar: brif, mijoz, analitik yig'gan izohlar) va sotuv matni (bitta harakat — ariza, lid, xarid): Meta reklama (sarlavha ≤40, tavsif ≤30, tugma inglizcha), landing, VSL, taklif, Direct/follow-up, sotuv email, lid magnit; A/B test rejasi; o'lchov — konversiya, lid narxi |
+| `chat-humanizer` | copywriter | Mijozga yoziladigan qisqa chat matnini (Direct, izoh, avto-javob) odam yozgandek qiladi: o'zbekcha va ruscha. `blader/humanizer` (MIT) asosida |
 | `design-idea` | designer | Buyurtmadan 10 maydonli brif, referens kartasi (aynan 1 element), 15 g'oya texnikasi, SUCCESs xabar tekshiruvi, 9 mezonli baho, 3 g'oya (xavfsiz / o'rtacha / jasur) |
 | `static-ad-formats` | designer | 14 statik reklama formati (SKU ustunlari, maskot, sharh-ramka, FAQ, headliner, kollaj, IG-organic, xat, us vs them, before-after, native UI, money math, offer), sarlavha qoidalari, format tanlash |
 | `composition` | designer | Bitta fokus, ko'z yo'li, bo'sh joy, 24 px modul va 12 ustunli grid, chekkalar 72/72/96/72, CRAP, og'irlik, gridni bitta buzish |

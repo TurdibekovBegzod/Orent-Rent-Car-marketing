@@ -40,7 +40,7 @@ SSH with its own deploy key (GitHub → Settings → Deploy keys).
   (`COMPANY_NAME`, `INSTAGRAM_USERNAME`; `client.json` is the fallback).
 - `data/.env` is the single place for keys and client settings. After any change run `sh apply-env.sh`: it copies the
   keys into the worker profiles' `.env` (Hermes reads model/search/voice keys per profile; Telegram, `API_SERVER_KEY`,
-  `INSTAGRAM_*`, `META_*`, `COMPANY_NAME`, `TIMEZONE` stay only in `data/.env`), wires each agent's own bot, renders
+  `INSTAGRAM_*`, `META_*`, `COMPANY_NAME`, `CLIENT_CITY`, `TIMEZONE` stay only in `data/.env`), wires each agent's own bot, renders
   the SOULs, restarts and waits for `telegram connected` (one retry if the Telegram plugin failed to load on a busy
   server; `plugins.load_timeout_seconds` is 60 for that reason), then for every agent bot.
 - Every agent has its own Telegram bot: `TELEGRAM_<AGENT>_BOT_TOKEN` in `data/.env` → that profile's

@@ -29,6 +29,8 @@ The plan is for **this client**. Profile source:
 - **the default client** — the "Client profile" section of SOUL.md (brand, audience, services, "what works / doesn't work");
 - **another client** — `content_find kind: note, note_kind: client_brief`. If there is none — ask briefly in one message: what they sell, to whom (audience and its pain), tone (formal/friendly), who appears in the frame and where it is filmed, what cannot be shown, their Instagram account and competitors (the analitik can study them). Write the answer into `content_note_save` (`kind: client_brief`, title "Mijoz profili: <nomi>") — don't ask again. Don't apply the default client's brand rules to another client.
 
+**The profile is thin or says "not given yet"** (cars or offers to push, who appears on camera, the city served, what may not be shown): a plan built without them fits any rental and none in particular. Ask those 3-4 things in one message before planning — once; the answers go to `content_note_save` (`kind: client_brief`). If the client says "o'zing tuz" or there is nobody to ask, plan from what is known and open the answer with a **"Taxminlar:"** line naming each thing you assumed, so the client can correct it in one reply.
+
 **Nobody to ask** (Kanban, cron): in Kanban write the questions on the card and `kanban_block`; in cron don't ask — work with the most likely default and start the answer with a **"Taxminlar:"** line saying what you assumed.
 
 ## 1b. What to push — the offers and services that matter now
@@ -41,7 +43,15 @@ The plan is for **this client**. Profile source:
 
 **Every CTA says how to act:** "Direct'ga yozing" or the phone; inquiries are counted from Direct and calls — name the measure per week (inquiries, not only reach).
 
-**Check the plan against itself before saving:** every rule you state in the answer (e.g. "a person talks from the first second") holds for every item — fix the item or drop the rule.
+**Nothing invented — an offer least of all.** A hook, a CTA or an idea never contains what the client did not say it gives or what no source holds: a discount, a free day, free delivery, a gift, "depozitsiz", a keyword-for-a-gift ("Direct'ga AKSIYA deb yozing"), a statistic ("90% odam"), a count of customers, a deadline. The CTA is the action only ("Direct'ga yozing", the phone) unless the profile states the offer. Where an offer would lift the post, write `[TAKLIF: mijozdan so'rash — <what>]` and list these at the end as questions.
+
+**Facts in a topic are checked or marked.** A topic that rests on a fact that changes — a traffic rule, a fine, a rate, a date — is planned only after `web_search` finds the fact with its source (the source goes in the item's `notes`); found nothing — choose another topic.
+
+**The analitik's steps are requirements.** Each step in the `account_audit` (and `competitor`) note addressed to content-maker is answered by named items of the plan — say which ("Analitik tavsiyasi: narx ekranda — 2 ta Reels: 06.01, 20.01") — or say in one line why it is left out.
+
+**A reason is a source or a guess.** "These topics bring the cheapest inquiries", "this format works best" — only with the number from a note (`account_audit`, `ads_log`, `competitor`) or `business_stats` next to it; with none, write "taxmin" or drop the sentence.
+
+**Check the plan against itself before saving:** every rule you state in the answer (e.g. "a person talks from the first second") holds for every item — fix the item or drop the rule. Then these, one by one: one main goal, not three; each Reels names who is in the frame (from the profile — or `[KIM: mijozdan so'rash]`); `time` is filled from the audit's `best_hours_local` or one line says the hour is not known yet; the share of topics follows what the client rents out most; no invented offer or number is left; the week's measure is named (inquiries in Direct, calls and lead forms).
 
 **One plan per period.** A new plan for dates an older plan covers replaces it: save the new one and set the old one to `archived` (`content_plan_save`, its status) — say nothing to the client about the old plan unless they ask.
 
@@ -95,7 +105,7 @@ Use this Uzbek table:
 | Sana | Soat | Format | Shablon | Rukn | Mavzu | Hook / sarlavha | Maqsad | Xizmat | CTA |
 |---|---|---|---|---|---|---|---|---|---|
 
-(Soat and Shablon — only if there are any.) Then immediately `content_plan_save` (`title`, `client`, `period_start`, `period_end`, `goal`, `request` — the client's words, `notes` — the strategy, `items` — with `date`, `time`, `format`, `style`). Compare the `summary` in the result with the request: `videos` (Reels + YouTube), `stories`, `by_format`, `by_week`. If it doesn't match — fix it, then answer. Give the **plan number** in the answer; in Kanban also in the `kanban_complete` summary.
+(Soat and Shablon — only if there are any.) Then immediately `content_plan_save` (`title`, `client`, `period_start`, `period_end`, `goal`, `request` — the client's words, `notes` — the strategy, `assumptions` — every decision you made for the client that neither they nor the profile stated: which cars lead, who is filmed, days and hours, any offer; the tool refuses a new plan without it ("yo'q" when nothing was assumed) and hands it back as the **"Taxminlar:"** line the answer must carry; `items` — with `date`, `time`, `format`, `style`). **A person is named only as the profile names them** — a username is not a name: write the name the profile gives, or `[KIM: mijozdan so'rash]`, and say in `assumptions` whom you put in the frame. Compare the `summary` in the result with the request: `videos` (Reels + YouTube), `stories`, `by_format`, `by_week`. If it doesn't match — fix it, then answer. Give the **plan number** in the answer; in Kanban also in the `kanban_complete` summary.
 
 ## 7. Changing it — the way the client wants
 

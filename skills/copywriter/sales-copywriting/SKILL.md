@@ -6,7 +6,7 @@ author: Marketolog
 metadata:
   hermes:
     tags: [Copywriting, Sales, Ads, Meta Ads, Landing, VSL, Offer, Direct, Lead, Conversion, CTA]
-    related_skills: [content-copywriting, knowledge-library, humanizer]
+    related_skills: [content-copywriting, knowledge-library, humanizer, chat-humanizer]
 ---
 
 # Sales copywriting
@@ -95,6 +95,8 @@ The spoken text in short parts, each with a plain bold name, and under it **Ekra
 Parts: **Boshlanish** → **Muammo** (and what it costs) → **Nega odatdagi yo'l ishlamaydi** → **Yechim** (how it works) → **Isbot** → **Taklif** (what they get, the first step) → **Kafolat** (only a real one) → **Chaqiriq** (what to do now and what happens next). Short videos use 4-5 of them. Length: Reels/ads — 30-90 s (≈2 words per second in Uzbek speech); a landing VSL — 3-8 minutes. Short sentences, spoken language, one idea per block.
 
 ### Direct / auto-reply sequence (after a keyword CTA)
+Every message in it goes through the `chat-humanizer` skill before you hand it over.
+
 1. Immediately: what was promised (a link, a sample) + one qualifying question (type of business, size).
 2. After the reply: a benefit for that business + the offer (a free consultation) + a concrete time slot or a link.
 3. If there is no reply after 1-2 days: a short reminder, no pressure; then stop.

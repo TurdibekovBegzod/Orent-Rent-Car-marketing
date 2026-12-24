@@ -225,6 +225,16 @@ def save_plan(args: dict) -> dict:
         else:
             if not plan.get("title"):
                 raise ValueError("A new plan needs a title")
+            assumed = str(args.get("assumptions") or "").strip()
+            if not assumed:
+                raise ValueError(
+                    "Not saved: a new plan needs `assumptions` — everything in it that neither the client nor the "
+                    "client profile stated and you decided yourself: which services lead and why, who is filmed in "
+                    "each video, the posting days and hours, any offer. One short line each, in the client's "
+                    "language. A person is named only as the profile names them — a name made from an Instagram "
+                    "username is an assumption and is written here. Nothing was assumed — pass \"yo'q\".")
+            if assumed.lower().strip(" .") not in NOTHING_ASSUMED:
+                plan["notes"] = f"Taxminlar: {assumed}\n\n{plan.get('notes') or ''}".strip()
             plan.setdefault("client", default_client())
             cur = conn.execute(
                 f"INSERT INTO plans ({', '.join(plan)}, created_by, created_at, updated_at) "
@@ -391,11 +401,40 @@ def save_script(args: dict) -> dict:
 
 # --- notes --------------------------------------------------------------------
 
+NOTHING_ASSUMED = ("yo'q", "yo‘q", "yoq", "none", "no", "нет", "-")
+SHRINKS = 0.7                        # a note saved again this much shorter is taken for a slip, not an update
+
+
+def with_section(body: str, section: str, text: str) -> str:
+    """`body` with its `## <section>…` part replaced by `text` — or added as the first section when there is none —
+    and everything else as it was. A short report must not wipe the audit it is saved into."""
+    text = (text or "").strip()
+    if text.startswith("#"):                                  # the section's own heading came with it
+        first, _, rest = text.partition("\n")
+        heading, text = "## " + first.lstrip("#").strip(), rest.strip()
+    else:
+        heading = "## " + section
+    part = f"{heading}\n{text}".rstrip()
+    lines = (body or "").rstrip().split("\n")
+    starts = [i for i, line in enumerate(lines) if line.startswith("## ")]
+    want = section.lower()
+    for n, i in enumerate(starts):
+        if lines[i][3:].strip().lower().startswith(want):
+            end = starts[n + 1] if n + 1 < len(starts) else len(lines)
+            new = lines[:i] + part.split("\n") + ([""] if end < len(lines) else []) + lines[end:]
+            return "\n".join(new).rstrip() + "\n"
+    at = starts[0] if starts else len(lines)
+    head = "\n".join(lines[:at]).rstrip()
+    tail = "\n".join(lines[at:]).rstrip()
+    return "\n\n".join(x for x in (head, part, tail) if x) + "\n"
+
+
 def save_note(args: dict) -> dict:
     data = _clean(args, NOTE_FIELDS)
     _check("kind", data.get("kind"), NOTE_KINDS)
     if data.get("account"):
         data["account"] = data["account"].lstrip("@").lower()
+    section = str(args.get("section") or "").strip().lstrip("#").strip()
     now = time.time()
     with _connect() as conn:
         note_id = args.get("note_id")
@@ -403,6 +442,15 @@ def save_note(args: dict) -> dict:
             old = conn.execute("SELECT * FROM notes WHERE id = ?", (note_id,)).fetchone()
             if not old:
                 raise ValueError(f"Note not found: {note_id}")
+            if section and data.get("body"):
+                data["body"] = with_section(old["body"], section, data["body"])
+            elif data.get("body") and not args.get("replace") and len(old["body"] or "") > 1200 \
+                    and len(data["body"]) < SHRINKS * len(old["body"]):
+                raise ValueError(
+                    f"Not saved: this body ({len(data['body'])} characters) would replace note {note_id} "
+                    f"({len(old['body'])} characters) and drop most of what it holds. To add or refresh one part, "
+                    "send only that part with `section` (its heading, e.g. \"Oxirgi hisobot\") — the rest stays. "
+                    "To rewrite the whole note on purpose, send the full new text with `replace: true`.")
             _snapshot(conn, "note", old["id"], old["version"], _row(old), args.get("change_note"))
             if data:
                 sets = ", ".join(f"{k} = ?" for k in data)
@@ -411,6 +459,8 @@ def save_note(args: dict) -> dict:
         else:
             if not (data.get("kind") and data.get("title") and data.get("body")):
                 raise ValueError("A new note needs a kind, a title and a body")
+            if section:
+                data["body"] = with_section("", section, data["body"])
             data.setdefault("client", default_client())
             cur = conn.execute(
                 f"INSERT INTO notes ({', '.join(data)}, created_by, created_at, updated_at) "

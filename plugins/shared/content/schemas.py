@@ -50,6 +50,11 @@ CONTENT_PLAN_SAVE = {
             "audience": {"type": "string"},
             "request": {"type": "string", "description": "What the user asked for, in their words"},
             "notes": {"type": "string", "description": "Strategy notes: pillar mix, frequency, sources used"},
+            "assumptions": {"type": "string", "description": "REQUIRED for a new plan: what you decided yourself "
+                            "because neither the client nor the client profile said it — which services lead, who is "
+                            "filmed (a person is named only as the profile names them; a name guessed from a username "
+                            "goes here), posting days and hours, any offer. Short, in the client's language; it is "
+                            "shown to the client as the \"Taxminlar:\" line. \"yo'q\" when nothing was assumed."},
             "status": {"type": "string", "enum": PLAN_STATUSES},
             "items": {"type": "array", "items": _ITEM},
             "replace_range": {"type": "object", "description": "Delete the posts dated in this range (optionally only "
@@ -139,8 +144,10 @@ CONTENT_NOTE_SAVE = {
         "brief (the client's answers: goals, tone, banned topics, who can be filmed, whether to review Instagram), "
         "a brand kit (colours, fonts, logo files, photo style, the prompt modifier), a design log (the prompts, "
         "models and settings that worked) or an ads log (what was launched, tested, paused or scaled and why, with "
-        "the numbers). With note_id it saves a new version (old one kept). Read these with "
-        "content_find before planning."
+        "the numbers). With note_id it saves a new version (old one kept). A note is the team's memory: it grows. "
+        "To add or refresh ONE part of an existing note (a weekly report inside the audit, a new dated research "
+        "section) send only that part with `section` — the rest of the note stays as it is; sending a whole body "
+        "much shorter than the saved one is refused. Read these with content_find before planning."
     ),
     "parameters": {
         "type": "object",
@@ -150,7 +157,13 @@ CONTENT_NOTE_SAVE = {
             "client": {"type": "string", "description": "Default: the installation's default client"},
             "account": {"type": "string", "description": "Account handle, e.g. brand_uz"},
             "title": {"type": "string"},
-            "body": {"type": "string", "description": "Markdown: findings with numbers and links"},
+            "body": {"type": "string", "description": "Markdown: findings with numbers and links. With `section`: "
+                     "only that section's text."},
+            "section": {"type": "string", "description": "With note_id: the heading of the one section this call "
+                        "replaces or adds (matched by its first words, e.g. \"Oxirgi hisobot\" matches "
+                        "\"## Oxirgi hisobot (15.12 – 22.12)\"); every other section is kept."},
+            "replace": {"type": "boolean", "description": "With note_id and no section: true to rewrite the whole "
+                        "note with a shorter body on purpose"},
             "change_note": {"type": "string"},
         },
     },

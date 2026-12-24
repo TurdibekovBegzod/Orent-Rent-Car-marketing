@@ -25,8 +25,14 @@ def _call(fn, args: dict, next_step: str = None) -> str:
 
 
 def content_plan_save(args: dict, **kwargs) -> str:
-    return _call(store.save_plan, fix_args(args or {}), "Give the user the plan as a table and its plan id. Scripts for its items: "
-                                        "content_script_save with item_id.")
+    args = fix_args(args or {})
+    step = "Give the user the plan as a table and its plan id. Scripts for its items: content_script_save with item_id."
+    assumed = str(args.get("assumptions") or "").strip()
+    if assumed and assumed.lower().strip(" .") not in store.NOTHING_ASSUMED:
+        step += (" REQUIRED in the answer (and in Kanban's metadata.text), as its own line right under the first "
+                 f"two lines, before the numbers: \"Taxminlar: {assumed}\" — the client must see what you decided "
+                 "for them and be able to correct it in one reply.")
+    return _call(store.save_plan, args, step)
 
 
 def content_script_save(args: dict, **kwargs) -> str:

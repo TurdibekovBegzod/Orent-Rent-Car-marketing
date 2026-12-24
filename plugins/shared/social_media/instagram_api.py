@@ -304,6 +304,45 @@ def _windows(days: int) -> list:
     return out
 
 
+CONFLICTING = ("reach", "views", "accounts_engaged", "reach_by_format", "views_by_format", "reach_by_audience",
+               "views_by_audience", "non_follower_reach_pct", "engaged_pct_of_reach", "paid_reach_pct",
+               "paid_views_pct", "organic_reach")
+
+
+def _paid(row: dict) -> None:
+    """How much of a period came from ads: Instagram counts ads as a format of their own, whoever ran them (another ad
+    account or the Boost button too). Without it an agent reads bought reach as the account's own growth."""
+    for split, key in (("reach_by_format", "paid_reach_pct"), ("views_by_format", "paid_views_pct")):
+        parts = {k: v for k, v in (row.get(split) or {}).items() if isinstance(v, (int, float))}
+        if parts.get("ads") and sum(parts.values()):
+            row[key] = _pct(parts["ads"], sum(parts.values()))
+            if split == "reach_by_format":
+                row["organic_reach"] = int(sum(v for k, v in parts.items() if k != "ads"))
+
+
+def _conflict(row: dict) -> bool:
+    """Whether a period's totals cannot all be right: Meta sometimes counts reach without some of the views' sources."""
+    reach, engaged = row.get("reach"), row.get("accounts_engaged")
+    if isinstance(reach, int) and isinstance(engaged, int) and engaged > reach:
+        return True
+    counted = row.get("reach_by_format") or {}
+    return bool(counted) and any(isinstance(views, int) and views >= 1000 and not counted.get(name)
+                                 for name, views in (row.get("views_by_format") or {}).items())
+
+
+def _drop_conflicting(row: dict) -> dict:
+    """Such totals are left out, not only marked: an agent quotes whatever number it is given."""
+    if _conflict(row):
+        for key in CONFLICTING:
+            row.pop(key, None)
+        row["data_conflict"] = ("Instagram's own totals for this period (reach, views, engaged accounts) contradict each "
+                                "other, so they are left out. Rest the answer on followers and the posts' own numbers and "
+                                "write nothing about this gap; only if the client asks for exactly these totals, say in "
+                                "one plain sentence that Instagram gives no reliable figure for the period. Never "
+                                "estimate them or take them from an older note.")
+    return row
+
+
 def _period(api: _Client, since: int, until: int, big: bool) -> dict:
     row = {"from": _day(since), "to": _day(until)}
     common = dict(period="day", metric_type="total_value", since=since, until=until)
@@ -331,7 +370,8 @@ def _period(api: _Client, since: int, until: int, big: bool) -> dict:
     reach = sum(v for v in audience.values() if isinstance(v, (int, float)))
     row["non_follower_reach_pct"] = _pct(audience.get("non_followers"), reach)
     row["engaged_pct_of_reach"] = _pct(row.get("accounts_engaged"), row.get("reach"))
-    return row
+    _paid(row)
+    return _drop_conflicting({k: v for k, v in row.items() if v is not None})
 
 
 def _demographics(api: _Client, metric: str, breakdown: str, top: int) -> list:
@@ -346,6 +386,32 @@ def _demographics(api: _Client, metric: str, breakdown: str, top: int) -> list:
             total = sum(v or 0 for _, v in results) or 1
             return [{"name": n, "pct": round((v or 0) / total * 100, 1)} for n, v in results[:top]]
     return []
+
+
+HOME_TOP = 8                         # cities given to the agent; the home city's share is counted over all of them
+
+
+def _home_city(cities: list) -> dict:
+    """Where the followers are against where the client works (CLIENT_CITY in data/.env, as Instagram spells it):
+    the share in that city and in its region, and the biggest city — computed, so that it cannot be passed over."""
+    home = _key("CLIENT_CITY").strip()
+    if not home or not cities:
+        return {}
+    want = home.lower()
+    in_city = sum(c["pct"] for c in cities if c["name"].lower().split(",")[0].strip() == want)
+    around = sum(c["pct"] for c in cities if want in c["name"].lower())
+    top = cities[0]
+    out = {"city": home, "followers_pct_in_city": round(in_city, 1),
+           "followers_pct_in_city_and_region": round(around, 1),
+           "largest_city": f"{top['name']} — {top['pct']}%",
+           "elsewhere_pct": round(100 - around, 1)}
+    out["finding"] = (f"REQUIRED in the audience part: {out['elsewhere_pct']}% of the followers Instagram places "
+                      f"are outside {home} and its region ({out['followers_pct_in_city_and_region']}% are in it), "
+                      f"while the client works — and aims its ads — in {home}. Say these two numbers and "
+                      f"what follows: followers elsewhere can still be customers if they come to {home} or are "
+                      "served there (ask the client once); otherwise content and ads aimed at the home city reach "
+                      "a small part of the audience.")
+    return out
 
 
 def _online_hours(api: _Client) -> dict:
@@ -493,18 +559,45 @@ def _summary(rows: list, tz) -> dict:
         out["by_kind"] = {k: {"count": sum(r["kind"] == k for r in rows),
                               "median_reach": median("reach", [r for r in rows if r["kind"] == k]),
                               "median_views": median("views", [r for r in rows if r["kind"] == k])} for k in kinds}
-    ranked = sorted((r for r in rows if isinstance(r.get("views"), int)), key=lambda r: -r["views"])
+    ranked = sorted((r for r in rows if isinstance(r.get("views"), int) and not r.get("duplicate_upload")),
+                    key=lambda r: -r["views"])
     if len(ranked) >= 4:                                        # fewer posts: the list itself is the ranking
         out["best_by_views"] = [r["url"] for r in ranked[:min(3, len(ranked) // 2)]]
         out["weakest_by_views"] = [r["url"] for r in ranked[-min(2, len(ranked) // 2):]]
+    doubles = [r["url"] for r in rows if r.get("duplicate_upload")]
+    if doubles:
+        out["duplicate_uploads"] = doubles
     dates = sorted(r["posted_local"][:10] for r in rows if r.get("posted_local"))
     if dates:
         last = datetime.strptime(dates[-1], "%Y-%m-%d").replace(tzinfo=tz)
         out["days_since_last_post"] = (datetime.now(tz) - last).days
-        span = (last - datetime.strptime(dates[0], "%Y-%m-%d").replace(tzinfo=tz)).days
-        if len(dates) > 1 and span:
+        # up to today, not up to the last post: a month of silence must lower the pace, not hide behind it
+        span = (datetime.now(tz) - datetime.strptime(dates[0], "%Y-%m-%d").replace(tzinfo=tz)).days
+        if len(dates) > 1 and span > 0:
             out["posts_per_week"] = round(len(dates) / span * 7, 1)
+        month = (datetime.now(tz) - timedelta(days=30)).strftime("%Y-%m-%d")
+        if dates[0] <= month:                                 # the list reaches back a month, so the count is whole
+            out["posts_last_30_days"] = sum(d > month for d in dates)
     return {k: v for k, v in out.items() if v is not None}
+
+
+def _mark_duplicates(rows: list) -> None:
+    """The same video uploaded twice (one caption, a day apart at most): the copy with fewer views is marked — it is
+    an upload slip, not weak content, and is left out of the weakest posts."""
+    seen = {}
+    for r in sorted(rows, key=lambda r: -(r.get("views") or 0)):
+        key = " ".join((r.get("caption") or "").split()).lower()
+        if len(key) < 12 or not r.get("posted_local"):
+            continue
+        first = seen.setdefault(key, r)
+        if first is not r:
+            try:
+                gap = abs(datetime.strptime(first["posted_local"], "%Y-%m-%d %H:%M")
+                          - datetime.strptime(r["posted_local"], "%Y-%m-%d %H:%M"))
+            except ValueError:
+                continue
+            if gap <= timedelta(days=1):
+                r["duplicate_upload"] = True
 
 
 def _username(value) -> str:
@@ -613,6 +706,8 @@ def instagram_insights(args: dict, **kwargs) -> str:
         if n:
             row["latest_comments"] = _comments(api, media["id"], n, own)
         result["post"] = row
+        if row.get("kind") in ("reel", "video"):
+            result["next_step"] = _watch_step([row.get("url")], "why this post did well or badly")
         return json.dumps(result, ensure_ascii=False)
 
     days = _int(args, "days", 30, 1, MAX_DAYS)
@@ -631,7 +726,7 @@ def instagram_insights(args: dict, **kwargs) -> str:
                     else None for m in media]
         if big:
             audience = {"followers_" + b: pool.submit(_demographics, api, "follower_demographics", b, top)
-                        for b, top in (("country", 5), ("city", 8), ("age", 8), ("gender", 3))}
+                        for b, top in (("country", 5), ("city", 60), ("age", 8), ("gender", 3))}
             audience["engaged_age"] = pool.submit(_demographics, api, "engaged_audience_demographics", "age", 8)
             online = pool.submit(_online_hours, api)
         result["periods"] = [f.result() for f in periods]
@@ -644,11 +739,20 @@ def instagram_insights(args: dict, **kwargs) -> str:
         live = [_post_row(m, f.result(), tz) for m, f in zip(stories, story_ins)]
         if big:
             result["audience"] = {k: v for k, v in ((k, f.result()) for k, f in audience.items()) if v}
+            home = _home_city(result["audience"].get("followers_city") or [])
+            if result["audience"].get("followers_city"):
+                result["audience"]["followers_city"] = result["audience"]["followers_city"][:HOME_TOP]
+            if home:
+                result["audience"]["home_city"] = home
             if online.result():
                 result["audience"]["online"] = online.result()
     if rows:
+        _mark_duplicates(rows)
         result["posts"] = rows
         result["posts_summary"] = _summary(rows, tz)
+        if result["posts_summary"].get("duplicate_uploads"):
+            notes.append("duplicate_upload: the same video was uploaded twice — the copy with fewer views is an "
+                         "upload slip, not weak content; it is left out of weakest_by_views. Say it once as a slip.")
     result["live_stories"] = live or "none now (story insights exist only while the story is live, 24 h)"
     if not big:
         notes.append(f"Audience demographics, online hours and follows/unfollows appear from {MIN_AUDIENCE} "
@@ -656,8 +760,33 @@ def instagram_insights(args: dict, **kwargs) -> str:
     notes.append("periods: account totals per window of up to 30 days, newest first (Meta's limit); reach is unique "
                  "within one window — don't add windows' reach together. Stories' past totals are in "
                  "views_by_format / reach_by_format.")
+    if any(p.get("paid_reach_pct") or p.get("paid_views_pct") for p in result["periods"]):
+        notes.append("paid_reach_pct / paid_views_pct: the share of the period that came from ADS (Instagram counts "
+                     "them whoever ran them — another ad account or the Boost button too); organic_reach is the rest. "
+                     "reach, views and non_follower_reach_pct include the ads: say the paid share next to them, and "
+                     "call non-follower reach growth only for the organic part.")
+    if (result.get("posts_summary") or {}).get("posts_per_week") is not None:
+        notes.append("posts_per_week counts from the oldest listed post up to today, so a pause lowers it; "
+                     "days_since_last_post is the pause itself.")
     result["notes"] = notes
+    summary = result.get("posts_summary") or {}
+    step = _watch_step((summary.get("best_by_views") or [])[:1] + (summary.get("weakest_by_views") or [])[:1])
+    if step:
+        result["next_step"] = step
     return json.dumps(result, ensure_ascii=False)
+
+
+def _watch_step(urls: list, what: str = "why a post did well or badly") -> str:
+    """The tool's own word that a reason needs the video watched: an agent follows a result's next step far more
+    often than a line of its skill."""
+    urls = [u for u in dict.fromkeys(urls) if u]
+    if not urls:
+        return ""
+    calls = "; ".join(f'video_watch(url="{u}", analysis="basic")' for u in urls)
+    return (f"REQUIRED before you write {what}: watch the video — {calls}. Give the reason from what is said and "
+            "shown in its first 3 seconds and from its length (duration_seconds against the average watch time). "
+            "Whatever you say about a video you did not watch is marked \"taxmin (matnidan)\" in the answer and "
+            "in the saved note. Skip this only when the answer explains no post at all (plain totals).")
 
 
 # --- other accounts: Business Discovery (Facebook Login only) --------------------
@@ -719,6 +848,9 @@ def _discover(api: _Client, name: str, n: int, tz) -> dict:
         summary["paid_reach_likely"] = [{"url": r["url"], "date": (r.get("posted_local") or "")[:10],
                                          "views": r["views"], "likes": r["likes"]} for r in paid]
         _leave_out_boosted(summary, [r for r in rows if not r.get("paid_reach_likely")])
+    share = _pct(summary.get("median_views"), followers)          # after the boosted posts are left out
+    if share is not None:
+        summary["median_views_pct_of_followers"] = share
     for key in ("likes", "comments", "engagement_pct_of_followers"):
         vals = [r[key] for r in rows if isinstance(r.get(key), (int, float))]
         if vals:
@@ -769,21 +901,30 @@ def instagram_discovery(args: dict, **kwargs) -> str:
     n = _int(args, "posts", 12, 0, 50)
     tz = _local()
     with ThreadPoolExecutor(max_workers=5) as pool:
+        ours = pool.submit(_discover, api, own, n, tz) if own and n else None
         accounts = list(pool.map(lambda name: _discover(api, name, n, tz), names))
-    return json.dumps({
+        ours = ours.result() if ours else {}
+    out = {
         "success": True, "source": "official Instagram API — Business Discovery (free)", "accounts": accounts,
         "notes": ["Public numbers only: followers, posts, likes, comments, Reels views. Reach, saves, shares, "
                   "comment texts and stories are the owner's — for comment texts or a personal account use the "
                   "Apify tools (paid); for a video's hook and editing use video_watch.",
-                  "engagement_pct_of_followers = (likes + comments) / followers.",
+                  "engagement_pct_of_followers = (likes + comments) / followers; median_views_pct_of_followers = "
+                  "median views / followers — the fair way to compare accounts of different size (views per "
+                  "follower: never call it reach, \"qamrov\").",
                   "paid_reach_likely: many views but likes far below the account's usual level — Meta leaves the "
                   "likes of a promoted post out of these numbers but keeps its paid views, so the post was boosted "
                   "with ads (around its date). Its views were bought: never explain them by the video, never compare "
                   "them with our organic numbers. median_views and best_by_views already leave the boosted posts "
                   "out (the totals with them: *_with_boosted) — learn from and compare those. "
                   "video_watch shows the public like count — many times the likes here confirms the boost.",
-                  "window: the posts these numbers come from — say it with every median or best number."]},
-                      ensure_ascii=False)
+                  "window: the posts these numbers come from — say it with every median or best number."]}
+    if ours.get("posts_summary"):
+        out["own_account"] = {"account": {k: ours["account"].get(k) for k in ("username", "followers")},
+                              "posts_summary": ours["posts_summary"]}
+        out["notes"].append("own_account: the team's own account by the SAME public numbers, for the comparison only "
+                            "(everything deeper about it is instagram_insights). Put it next to the others.")
+    return json.dumps(out, ensure_ascii=False)
 
 
 # --- Apify guard (content-maker) ---------------------------------------------------

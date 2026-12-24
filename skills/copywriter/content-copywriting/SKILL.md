@@ -6,7 +6,7 @@ author: Marketolog
 metadata:
   hermes:
     tags: [Copywriting, Content, Caption, Carousel, Post, Educational, Expert, Case, Story, Bio, Engagement]
-    related_skills: [sales-copywriting, knowledge-library, humanizer]
+    related_skills: [sales-copywriting, knowledge-library, humanizer, chat-humanizer]
 ---
 
 # Content copywriting
