@@ -34,6 +34,7 @@ urlpatterns = [
     path("api/hermes/message", marketing_views.hermes_message, name="hermes-message"),
     path("api/hermes/answer", marketing_views.hermes_answer, name="hermes-answer"),
     path("api/hermes/bot", marketing_views.hermes_bot, name="hermes-bot"),
+    path("api/hermes/idle", marketing_views.hermes_idle, name="hermes-idle"),
     path("api/hermes/funnel", marketing_views.hermes_funnel, name="hermes-funnel"),
     path("api/hermes/competitors", marketing_views.hermes_competitors, name="hermes-competitors"),
     path("api/hermes/compare/next", marketing_views.hermes_compare_next, name="hermes-compare-next"),

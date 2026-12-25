@@ -195,3 +195,61 @@ def transcribe(path: Path) -> str:
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
         log.warning("voice not transcribed: %s", type(exc).__name__)
         return ""
+
+
+# ------------------------------------------------------------------ a video the customer sent
+
+MAX_VIDEO = 60 * 1024 * 1024
+FRAMES = 4                        # pictures taken across the video
+SPEECH = 90                       # seconds of its sound turned into text
+
+
+def _run(args: list, timeout: int = 60) -> bytes:
+    """A program's output (ffmpeg, ffprobe); b"" when it is not installed, fails or takes too long."""
+    import subprocess
+
+    try:
+        done = subprocess.run(args, capture_output=True, timeout=timeout, check=False)      # noqa: S603
+    except (OSError, subprocess.SubprocessError) as exc:
+        log.warning("%s did not run: %s", args[0], type(exc).__name__)
+        return b""
+    return done.stdout if done.returncode == 0 else b""
+
+
+def watch(path: Path, what: str = "video") -> list:
+    """A video as the model can take it: a line saying what came, FRAMES pictures taken evenly across it, and what is
+    said in it as text (when someone speaks). []: it could not be opened — the caller says only that it arrived."""
+    import base64
+
+    try:
+        length = float(_run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                             str(path)]).decode().strip() or 0)
+    except ValueError:
+        length = 0.0
+    shots = []
+    for n in range(FRAMES):
+        at = length * (n + 0.5) / FRAMES if length > 0 else 0
+        shot = _run(["ffmpeg", "-v", "error", "-ss", f"{at:.2f}", "-i", str(path), "-frames:v", "1",
+                     "-vf", "scale='min(768,iw)':-2", "-q:v", "5", "-f", "image2pipe", "-vcodec", "mjpeg", "-"])
+        if shot and len(shot) <= MAX_PHOTO:
+            shots.append(shot)
+        if length <= 0:
+            break
+    if not shots:
+        return []
+    sound = path.with_suffix(".speech.m4a")
+    heard = ""
+    try:
+        _run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-vn", "-ac", "1", "-ar", "16000", "-t", str(SPEECH),
+              str(sound)], timeout=90)
+        if sound.exists() and sound.stat().st_size > 2000:
+            heard = transcribe(sound)
+    finally:
+        sound.unlink(missing_ok=True)
+    parts = [{"type": "text", "text": f"[Mijoz {what} yubordi ({int(length)} soniya). Undan {len(shots)} ta kadr:]"}]
+    parts += [{"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(s).decode()}}
+              for s in shots]
+    if heard:
+        # the speech-to-text also "hears" words in music or noise: the frames are what is sure
+        parts.append({"type": "text", "text": f"[Videoda aytilgan gap (musiqa yoki shovqin bo'lsa xato chiqadi)] {heard[:1500]}"})
+    return parts

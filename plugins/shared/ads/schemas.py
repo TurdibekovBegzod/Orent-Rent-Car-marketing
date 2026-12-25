@@ -22,6 +22,23 @@ SALES_FUNNEL = {
     },
 }
 
+IDLE_CARS = {
+    "name": "idle_cars",
+    "description": (
+        "The client's cars that stand idle, from the client's panel (free, read-only): each model of the working "
+        "fleet with how many of its cars are not out on a rental, for how many days since the last one ended (or "
+        "never rented), how many of the model are rented now, its class, daily price and rentals in the last 30 "
+        "days — the longest-standing first. Use it to say which car to advertise now. No plate, owner or customer."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "min_days": {"type": "integer", "description": "Idle this many days or more, 1-365 (default 7)"},
+        },
+        "required": [],
+    },
+}
+
 ADS_REPORT = {
     "name": "ads_report",
     "description": (

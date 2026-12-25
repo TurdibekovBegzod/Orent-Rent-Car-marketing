@@ -414,5 +414,57 @@ class Bridge(Base):
         self.assertEqual((self.calls[0][1]["text"], self.queued), ("Salom", [("tg", 7, 5.0)]))
 
 
+
+
+class Videos(unittest.TestCase):
+    """A video the customer sent (a Reels, a post, a clip): frames of it and what is said in it reach the model."""
+
+    def test_a_reel_is_shown_as_frames_and_its_speech(self):
+        seen = [{"type": "text", "text": "[Mijoz Reels yubordi (12 soniya). Undan 2 ta kadr:]"},
+                {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,eA=="}},
+                {"type": "text", "text": "[Videoda aytilgan gap] Malibu kuniga 500 ming"}]
+        with mock.patch.object(instagram, "fetch", return_value=b"video-bytes") as fetch, \
+                mock.patch.object(hermes, "watch", return_value=seen) as watch:
+            content = instagram.to_content({"name": "Ali", "messages": [
+                {"text": "manabuni olmoqchiman", "attachments": [{"kind": "video", "name": "Reels", "url": "https://x.fbsbx.com/v"}]}]})
+        self.assertEqual(fetch.call_args.args, ("https://x.fbsbx.com/v", hermes.MAX_VIDEO))
+        self.assertEqual(watch.call_args.args[1], "Reels")
+        self.assertFalse(watch.call_args.args[0].exists())                    # the file is not kept
+        self.assertEqual(content[1:], seen + [{"type": "text", "text": "manabuni olmoqchiman"}])
+
+    def test_a_video_that_cannot_be_opened_is_only_named(self):
+        with mock.patch.object(instagram, "fetch", return_value=b""), mock.patch.object(hermes, "watch") as watch:
+            got = instagram.part({"kind": "video", "name": "Reels", "url": "https://x.fbsbx.com/v"})
+        self.assertEqual(got, {"type": "text", "text": "[Mijoz video yubordi: Reels]"})
+        watch.assert_not_called()
+        with mock.patch.object(instagram, "fetch", return_value=b"v"), mock.patch.object(hermes, "watch", return_value=[]):
+            self.assertEqual(instagram.part({"kind": "video", "url": "https://x.fbsbx.com/v"})["text"], "[Mijoz video yubordi]")
+
+    def test_frames_are_taken_across_the_video_and_its_speech_is_heard(self):
+        path = Path(os.environ["SUPPORT_DIR"]) / "v.mp4"
+        path.write_bytes(b"v")
+        calls = []
+
+        def run(args, timeout=60):
+            calls.append(args)
+            if args[0] == "ffprobe":
+                return b"12.0\n"
+            if "image2pipe" in args:
+                return b"\xff\xd8jpeg"
+            Path(args[-1]).write_bytes(b"s" * 4000)                              # the sound taken out
+            return b""
+
+        with mock.patch.object(hermes, "_run", side_effect=run), \
+                mock.patch.object(hermes, "transcribe", return_value="Gentra kuniga 450 ming") as heard:
+            parts = hermes.watch(path, "Reels")
+        self.assertEqual([p["type"] for p in parts], ["text"] + ["image_url"] * hermes.FRAMES + ["text"])
+        self.assertIn("Reels", parts[0]["text"])
+        self.assertTrue(parts[-1]["text"].endswith("] Gentra kuniga 450 ming"))
+        self.assertEqual([a[a.index("-ss") + 1] for a in calls if "image2pipe" in a], ["1.50", "4.50", "7.50", "10.50"])
+        self.assertFalse(Path(heard.call_args.args[0]).exists())                 # and removed
+        with mock.patch.object(hermes, "_run", return_value=b""):               # no ffmpeg, or not a video
+            self.assertEqual(hermes.watch(path), [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -61,6 +61,8 @@ def register(ctx):
     ctx.register_tool(name="ads_report", toolset="ads_read", schema=ads_schemas.ADS_REPORT, handler=report.ads_report)
     # what the ads brought in money (the #target funnel, sales, ROMI): the client's panel counts it, read-only
     ctx.register_tool(name="sales_funnel", toolset="ads_read", schema=ads_schemas.SALES_FUNNEL, handler=funnel.sales_funnel)
+    # the cars that stand idle (what to advertise now): the working fleet's rentals, read-only, no plate or owner
+    ctx.register_tool(name="idle_cars", toolset="ads_read", schema=ads_schemas.IDLE_CARS, handler=funnel.idle_cars)
     ctx.register_tool(name="video_watch", toolset="video_watch",
                       schema=video_schemas.VIDEO_WATCH, handler=video_watch.video_watch)
     ctx.register_tool(name="video_study", toolset="video_watch",

@@ -100,6 +100,12 @@ SSH with its own deploy key (GitHub → Settings → Deploy keys).
   entries older than `LEADS_SINCE` are not taken from Meta (the 130 earlier leads were deleted on the owner's request).
   It is **not shown on the panel**: the analitik answers it (tool `sales_funnel` → `/api/hermes/funnel`, skill
   `sales-funnel`), and Marketolog asks the analitik.
+  The same snapshot carries the working fleet for **the cars that stand idle** (`sales.idle`, `/api/hermes/idle`, the
+  analitik's `idle_cars` and skill `idle-cars`: which model to advertise now; a model, class, colour, year, price and
+  days since its last rental — never a plate or an owner). The seller (support) is shown the conversation's last 40
+  messages, **sees a video** a customer sends — a Reels, a post, a story, a clip: four frames and its speech
+  (`support/hermes.watch`, ffmpeg in the support image) — and keeps talking after the lead is written, its note in
+  «Murojaatlar» following the card.
 - The analitik's sections are skills in `skills/analitik/<section>/`; a new section = a new skill + a row in its SOUL's
   "Your sections" table + a line in Marketolog's "the analitik's sections" list. It reads the ad account only through
   `ads_report` (toolset `ads_read`); pausing and boosts stay with the targetolog.

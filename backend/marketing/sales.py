@@ -172,3 +172,48 @@ def block(since: date, until: date, before: Tuple[date, date], ads: Optional[Map
     return {"funnel": funnel, "currency": currency, "usd_rate": usd, "rate_source": source, "since": first, "spend": spend,
             "people": people, "all": len(inside), "unmarked": sum(1 for r in inside if not tag(r)),
             "read_at": snapshot.get("at"), "ways": {"target": {**now, "previous": was}}}
+
+
+# ------------------------------------------------------------------ the cars that stand idle
+
+def idle(min_days: int = 7) -> Optional[Dict[str, Any]]:
+    """The working fleet's cars that are not out on a rental and whose last one ended `min_days` ago or more (or never
+    was), a row for each model, the longest-standing first — for "which car to advertise". None: no snapshot here.
+    A car is one of a model's; the centre's rentals are all that is known of it (a car lent out another way, kept
+    back or under repair without its status changed still reads as idle)."""
+    snapshot = _snapshot()
+    if snapshot is None or "fleet" not in snapshot:
+        return None
+    fleet = [c for c in snapshot.get("fleet") or [] if isinstance(c, dict)]
+    models: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    for c in fleet:
+        key = (str(c.get("make") or "").strip().lower(), str(c.get("model") or "").strip().lower())
+        m = models.setdefault(key, {"make": c.get("make"), "model": c.get("model"), "class": c.get("class"),
+                                    "daily_rate": c.get("daily_rate"), "cars": 0, "rented_now": 0, "idle": 0,
+                                    "never_rented": 0, "longest_idle_days": 0, "idle_days": [], "booked_ahead": 0,
+                                    "rentals_30d": 0, "colors": []})
+        m["cars"] += 1
+        m["rentals_30d"] += int(c.get("rentals_30d") or 0)
+        if c.get("rented"):
+            m["rented_now"] += 1
+            continue
+        days = c.get("idle_days")
+        if days is not None and days < min_days:
+            continue
+        m["idle"] += 1
+        m["booked_ahead"] += 1 if c.get("booked_ahead") else 0
+        if days is None:
+            m["never_rented"] += 1
+        else:
+            m["idle_days"].append(int(days))
+            m["longest_idle_days"] = max(m["longest_idle_days"], int(days))
+        if c.get("color") and c["color"] not in m["colors"]:
+            m["colors"].append(c["color"])
+    rows = [m for m in models.values() if m["idle"]]
+    for m in rows:
+        m["idle_days"] = sorted(m["idle_days"], reverse=True)[:8]
+        m["all_idle"] = m["idle"] == m["cars"]
+    rows.sort(key=lambda m: (-m["longest_idle_days"], -m["idle"]))
+    out_now = sum(1 for c in fleet if c.get("rented"))
+    return {"min_days": min_days, "fleet": len(fleet), "rented_now": out_now,
+            "idle_cars": sum(m["idle"] for m in rows), "models": rows[:40], "read_at": snapshot.get("at")}

@@ -34,7 +34,8 @@ from .models import Contact, Message, SellerSkipped, SellerState, SellerTester
 WAITS = (1, 120)                            # the seconds the panel may set before an answer
 WHO = re.compile(r"@?([A-Za-z0-9._]{1,64})")
 PAUSE = timedelta(minutes=30)               # staff wrote: the seller is silent this long, and gives them this long to answer
-MISSED = 30                                 # messages written without the seller that it is shown before it answers
+MISSED = 40                                 # the conversation's last messages the seller is shown before it answers
+                                            # (the owner, 2026-12-26: it talks by the last 40)
 MISSED_DAYS = 14
 MISSED_TEXT = 1500
 

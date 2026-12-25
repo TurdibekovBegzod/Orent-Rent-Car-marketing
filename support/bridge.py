@@ -127,8 +127,15 @@ async def to_content(client: TelegramClient, msg) -> list:
         path = Path(await client.download_media(msg, file=str(INBOX)))
         kind = "video" if (msg.video or msg.video_note) else "fayl"
         mime = mimetypes.guess_type(path.name)[0] or ""
-        parts.append({"type": "text", "text": f"[Mijoz {kind} yubordi: {path} ({mime or 'noma`lum tur'}, "
-                                              f"{path.stat().st_size // 1024} KB)]"})
+        seen = []
+        if kind == "video" and path.stat().st_size <= hermes.MAX_VIDEO:      # frames of it and what is said in it
+            seen = await asyncio.to_thread(hermes.watch, path)
+        if seen:
+            parts += seen
+            path.unlink(missing_ok=True)
+        else:
+            parts.append({"type": "text", "text": f"[Mijoz {kind} yubordi: {path} ({mime or 'noma`lum tur'}, "
+                                                  f"{path.stat().st_size // 1024} KB)]"})
     elif msg.sticker:
         parts.append({"type": "text", "text": "[Stiker yubordi]"})
     elif msg.geo:

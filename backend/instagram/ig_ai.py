@@ -48,7 +48,7 @@ CARD_QUIET = timedelta(seconds=60)          # a conversation staff answer: its c
 AGAIN = timedelta(minutes=4)
 TRIES = 2
 DUE = 200                                   # customers looked through at a time, the longest waiting first
-LAST = 20                                   # a customer's unanswered messages handed over
+LAST = 40                                   # a customer's unanswered messages handed over
 ALIVE = timedelta(minutes=2)                # the bridge asks every few seconds: silent longer, it is down
 PIECE = 950                                 # Instagram takes 1000 bytes of text a message
 PIECES = 5

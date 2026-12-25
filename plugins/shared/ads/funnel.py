@@ -18,14 +18,11 @@ def _fail(error: str, **more) -> str:
     return json.dumps({"success": False, "error": error, **more}, ensure_ascii=False)
 
 
-def sales_funnel(args: dict, **kwargs) -> str:
-    args = args or {}
+def _ask(path: str, body: dict, how: str) -> str:
     url, key = team_env("PANEL_URL").strip().rstrip("/"), team_env("PANEL_KEY").strip()
     if not (url.startswith("http") and key):
-        return _fail("The client's panel is not connected (PANEL_URL / PANEL_KEY): the funnel cannot be read.",
-                     connected=False)
-    body = {k: args[k] for k in ("since", "until", "days") if args.get(k)}
-    req = urllib.request.Request(f"{url}/api/hermes/funnel", data=json.dumps(body).encode(), method="POST",
+        return _fail("The client's panel is not connected (PANEL_URL / PANEL_KEY): it cannot be read.", connected=False)
+    req = urllib.request.Request(f"{url}/api/hermes/{path}", data=json.dumps(body).encode(), method="POST",
                                  headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
@@ -35,10 +32,30 @@ def sales_funnel(args: dict, **kwargs) -> str:
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
         return _fail(f"The panel did not answer ({type(exc).__name__}). Say so; do not guess the numbers.")
     if not got.get("found"):
-        return _fail(str(got.get("error") or "The panel has no funnel for these days."))
+        return _fail(str(got.get("error") or "The panel has nothing for this."))
     got.pop("ok", None)
     got.pop("found", None)
-    return json.dumps({"success": True, **got, "how_to_read": HOW}, ensure_ascii=False)
+    return json.dumps({"success": True, **got, "how_to_read": how}, ensure_ascii=False)
+
+
+def sales_funnel(args: dict, **kwargs) -> str:
+    args = args or {}
+    return _ask("funnel", {k: args[k] for k in ("since", "until", "days") if args.get(k)}, HOW)
+
+
+def idle_cars(args: dict, **kwargs) -> str:
+    """The fleet's cars that stand idle — what to advertise. Read-only; no plate, owner or customer."""
+    args = args or {}
+    return _ask("idle", {"min_days": args["min_days"]} if args.get("min_days") else {}, HOW_IDLE)
+
+
+HOW_IDLE = ("One row per model, the longest-standing first. cars = how many of the model work in the fleet; "
+            "rented_now = out on a rental now; idle = not rented and standing min_days or more; idle_days = days "
+            "since each idle car's last rental ended; never_rented = cars with no rental at all; all_idle = every "
+            "car of the model stands; booked_ahead = idle cars with a rental booked ahead; rentals_30d = the "
+            "model's rentals in the last 30 days; daily_rate is so'm a day. Only the operations centre's rentals "
+            "are known: a car kept back, lent another way or under repair without its status changed still reads "
+            "as idle — say so. Never state money lost; idle days x daily price is at most what it could have earned.")
 
 
 HOW = ("Only what is known to be the ads' is counted, found by #target: '#target #instagram' = the customer wrote in "

@@ -144,6 +144,19 @@ def funnel(body: Mapping[str, Any]) -> Dict[str, Any]:
             "rentals_in_span": sales.get("all"), "rentals_without_target": sales.get("unmarked")}
 
 
+def idle(body: Mapping[str, Any]) -> Dict[str, Any]:
+    """The cars of the working fleet that stand idle, for Hermes' analyst (its idle_cars tool): each model with how
+    many of its cars are not rented and for how long. {"min_days"}: idle that long or more (7). No plate, no owner."""
+    from . import sales
+
+    try:
+        least = max(1, min(int(body.get("min_days") or 7), 365))
+    except (TypeError, ValueError):
+        least = 7
+    got = sales.idle(least)
+    return {"found": True, **got} if got else {"found": False, "error": "no fleet snapshot on the panel"}
+
+
 def answer(body: Mapping[str, Any]) -> Dict[str, Any]:
     """What Hermes answered someone, kept in their conversation. {"kept"}: false for someone who never wrote to the bot
     in a private chat, or an answer without words."""

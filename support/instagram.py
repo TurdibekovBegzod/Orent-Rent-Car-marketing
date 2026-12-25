@@ -47,8 +47,8 @@ def _picture(data: bytes) -> str:
         "image/jpeg" if data.startswith(b"\xff\xd8\xff") else ""
 
 
-def part(a: dict) -> dict:
-    """One attachment as a content part for the model."""
+def part(a: dict):
+    """One attachment as a content part for the model (a video: several — its frames and what is said in it)."""
     kind, url = str(a.get("kind") or "file"), str(a.get("url") or "")
     if kind == "photo":
         data = fetch(url, hermes.MAX_PHOTO)
@@ -59,6 +59,7 @@ def part(a: dict) -> dict:
     if kind == "audio":
         data, heard = fetch(url, MAX_FILE), ""
         if data:
+            hermes.INBOX.mkdir(parents=True, exist_ok=True)
             path = hermes.INBOX / f"ig-{uuid.uuid4().hex}.m4a"
             path.write_bytes(data)
             try:
@@ -68,6 +69,18 @@ def part(a: dict) -> dict:
         return {"type": "text", "text": f"[OVOZLI XABAR] {heard}" if heard else
                 "[OVOZLI XABAR] [matnini o'qib bo'lmadi; iltimos, yozib yuborishini so'rang]"}
     name = str(a.get("name") or "")
+    if kind == "video":                              # a Reels, a post's video, a story, a clip: frames and its speech
+        data, seen = fetch(url, hermes.MAX_VIDEO), []
+        if data:
+            hermes.INBOX.mkdir(parents=True, exist_ok=True)
+            path = hermes.INBOX / f"ig-{uuid.uuid4().hex}.mp4"
+            path.write_bytes(data)
+            try:
+                seen = hermes.watch(path, name or "video")
+            finally:
+                path.unlink(missing_ok=True)
+        if seen:
+            return seen
     return {"type": "text", "text": f"[Mijoz {KINDS.get(kind, 'fayl')} yubordi{f': {name}' if name else ''}]"}
 
 
@@ -83,7 +96,9 @@ def to_content(item: dict) -> list:
         parts += [{"type": "text", "text": f"[Firma xodimi mijozga yozgan: {x}]"} for x in item.get("staff") or []]
     said = []
     for m in item.get("messages") or []:
-        said += [part(a) for a in m.get("attachments") or []]
+        for a in m.get("attachments") or []:
+            got = part(a)
+            said += got if isinstance(got, list) else [got]
         if str(m.get("text") or "").strip():
             said.append({"type": "text", "text": str(m["text"]).strip()})
     return parts + said if said else []

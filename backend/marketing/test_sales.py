@@ -124,3 +124,32 @@ class HermesFunnelTests(SimpleTestCase):
         got["sales"] = None
         with mock.patch.object(analytics, "period", return_value=got), mock.patch("marketing.views.settings_env", return_value={}):
             self.assertEqual(hermes.funnel({"days": 7})["found"], False)        # no snapshot: said, not guessed
+
+
+class IdleTests(SimpleTestCase):
+    """The cars that stand idle, a row for each model (sales.idle)."""
+
+    def test_models_with_cars_that_stand_idle(self) -> None:
+        car = lambda model, rented, days, rate=500_000, ahead=False: {  # noqa: E731
+            "make": "Chevrolet", "model": model, "class": "Komfort", "color": "oq", "year": 2024, "daily_rate": rate,
+            "rented": rented, "booked_ahead": ahead, "idle_days": days, "rentals_30d": 0 if days and days > 30 else 2}
+        fleet = [car("Gentra", False, 150), car("Gentra", False, 66), car("Gentra", True, 0), car("Gentra", False, 2),
+                 car("Monza", False, 109), car("Onix", True, 0), car("Urus", False, None, 25_000_000)]
+        folder = tempfile.mkdtemp()
+        path = os.path.join(folder, "sales.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"at": 1.0, "sales": [], "fleet": fleet}, f)
+        sales._file.update(mtime=None, data=None)
+        with override_settings(ORIENT_SALES_FILE=path):
+            got = sales.idle(7)
+            month = sales.idle(100)
+        self.assertEqual((got["fleet"], got["rented_now"], got["idle_cars"]), (7, 2, 4))
+        rows = {m["model"]: m for m in got["models"]}
+        self.assertEqual([m["model"] for m in got["models"]], ["Gentra", "Monza", "Urus"])       # the longest first
+        self.assertEqual((rows["Gentra"]["cars"], rows["Gentra"]["idle"], rows["Gentra"]["rented_now"],
+                          rows["Gentra"]["idle_days"], rows["Gentra"]["all_idle"]), (4, 2, 1, [150, 66], False))
+        self.assertEqual((rows["Urus"]["never_rented"], rows["Monza"]["all_idle"]), (1, True))
+        self.assertNotIn("Onix", rows)                                                        # out on a rental
+        self.assertEqual([m["model"] for m in month["models"]], ["Gentra", "Monza", "Urus"])   # 150 and 109 days, and never
+        with override_settings(ORIENT_SALES_FILE=""):
+            self.assertIsNone(sales.idle())

@@ -13,7 +13,10 @@ Direct conversation that began from an ad), "form" when it is an ad's otherwise 
 requests, or #target), "other" when it is not an ad's (wrote by themselves), "" when there is none. Never a name, a phone, a car, a contract or
 a seller: the phones are compared here and only that word is written. And of the ads' requests themselves, for the
 funnel: the day each was written, its kind ("form" / "instagram") and its stage there (new, contacted, offer, booked,
-won, lost) — again no name, phone or note. Rentals brought in from the old sheet carry no channel and are left
+won, lost) — again no name, phone or note. And the working fleet for "which car stands idle": of each car in work its
+make, model, class, colour, year and daily price, whether it is out on a rental now, whether one is booked ahead, how
+many days ago its last rental ended and how many rentals it had in the last 30 days — never a plate, an id, an owner or
+where it stands. Rentals brought in from the old sheet carry no channel and are left
 out. The file is written whole and then moved into place. Standard library only.
 """
 
@@ -32,6 +35,20 @@ TASHKENT = timezone(timedelta(hours=5))
 def _phone(text) -> str:
     digits = re.sub(r"\D", "", str(text or ""))
     return digits[-9:] if len(digits) >= 9 else ""
+
+
+def _local(days: int) -> str:
+    """A moment `days` from now as the centre writes a rental's times: Tashkent, "2026-12-25 22:51"."""
+    return (datetime.now(TASHKENT) + timedelta(days=days)).strftime("%Y-%m-%d %H:%M")
+
+
+def _since(stamp):
+    """Whole days since a Tashkent moment ("2026-12-25 22:51"); None: never, or not a time."""
+    try:
+        at = datetime.strptime(str(stamp)[:16].replace("T", " "), "%Y-%m-%d %H:%M").replace(tzinfo=TASHKENT)
+    except ValueError:
+        return None
+    return max(0, (datetime.now(TASHKENT) - at).days)
 
 
 ORDER = ["other", "form", "instagram"]
@@ -72,6 +89,16 @@ def read(db_path: str) -> dict:
             "SELECT b.created_at, b.total, b.status, b.channel, c.phone, c.phone2 FROM bookings b "
             "LEFT JOIN customers c ON c.id = b.customer_id WHERE b.source = 'app' AND b.created_at >= ?", (since,)
         ).fetchall()
+        cars = con.execute(
+            "SELECT c.make, c.model, c.class, c.color, c.year, c.daily_rate, "
+            " (SELECT MAX(COALESCE(b.returned_at, b.end_at)) FROM bookings b WHERE b.car_id = c.id "
+            "   AND b.status IN ('completed', 'active') AND b.start_at <= :now), "
+            " (SELECT COUNT(*) FROM bookings b WHERE b.car_id = c.id AND b.status = 'active'), "
+            " (SELECT COUNT(*) FROM bookings b WHERE b.car_id = c.id AND b.status = 'confirmed' AND b.start_at > :now), "
+            " (SELECT COUNT(*) FROM bookings b WHERE b.car_id = c.id AND b.status IN ('completed', 'active') "
+            "   AND b.start_at >= :month) "
+            "FROM cars c WHERE c.archived = 0 AND c.status = 'active' ORDER BY c.make, c.model",
+            {"now": _local(0), "month": _local(-30)}).fetchall()
         rate = con.execute("SELECT usd_rate FROM payments WHERE usd_rate IS NOT NULL AND voided_at IS NULL "
                            "ORDER BY paid_at DESC LIMIT 1").fetchone()
     finally:
@@ -82,8 +109,14 @@ def read(db_path: str) -> dict:
         lead = max((kind for _, kind in hits), key=ORDER.index) if hits else ""
         sales.append({"day": _day(made), "total": round(float(total or 0)), "status": str(status or ""),
                       "channel": str(channel or ""), "lead": lead})
+    fleet = []
+    for make, model, klass, color, year, price, last, out, ahead, month in cars:
+        fleet.append({"make": str(make or "").strip(), "model": str(model or "").strip(), "class": str(klass or ""),
+                      "color": str(color or ""), "year": year, "daily_rate": round(float(price or 0)),
+                      "rented": bool(out), "booked_ahead": bool(ahead), "idle_days": _since(last),
+                      "rentals_30d": int(month or 0)})
     return {"at": time.time(), "usd_rate": float(rate[0]) if rate and rate[0] else None, "sales": sales,
-            "requests": requests}
+            "requests": requests, "fleet": fleet}
 
 
 def main() -> int:

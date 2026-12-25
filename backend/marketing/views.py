@@ -465,6 +465,13 @@ def hermes_funnel(request: HttpRequest) -> JsonResponse:
 
 @csrf_exempt
 @require_POST
+def hermes_idle(request: HttpRequest) -> JsonResponse:
+    """The fleet's cars that stand idle (model, class, price, days), for Hermes' analyst: what to advertise."""
+    return _from_hermes(request, hermes.idle)
+
+
+@csrf_exempt
+@require_POST
 def hermes_compare_next(request: HttpRequest) -> JsonResponse:
     """Whether a comparison with the competitors is wanted now (compare.py): one asker gets the job."""
     return _from_hermes(request, compare.next_job)
