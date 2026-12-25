@@ -32,6 +32,7 @@ from django.db import close_old_connections
 from django.utils import timezone
 
 from . import compare as comparison
+from . import sales
 from .checks import MAIN, _get, brands, listed
 from .graph import MetaError
 from .models import AnalyticsSnapshot
@@ -537,13 +538,47 @@ def _warnings(c: Mapping[str, Any], s: Mapping[str, Any], freq: Optional[float],
     return out
 
 
-def _ads(env: Mapping[str, str], b: Mapping[str, str]) -> Dict[str, Any]:
+ENDED = "COMPLETED"       # switched on in Meta, but nothing of it is shown any more: its ad sets' days are over
+
+
+def _delivering(env: Mapping[str, str], token: str, act: str) -> Optional[set]:
+    """The campaigns that are really shown now: with an ad switched on in an ad set that is on and whose days are not
+    over. Meta's own word for a campaign (effective_status ACTIVE) only says its switch is on — one whose ad sets all
+    ended weeks ago still carries it. None when Meta did not say (then its word is shown as before)."""
+    now = timezone.now()
+    try:
+        sets = _pages(env, token, f"{act}/adsets", 1000, limit=200, fields="id,campaign_id,end_time",
+                      effective_status='["ACTIVE"]')
+        ads = _pages(env, token, f"{act}/ads", 2000, limit=200, fields="id,campaign_id,adset_id",
+                     effective_status='["ACTIVE"]')
+    except MetaError as exc:
+        logger.warning("Ko'rsatilayotgan kampaniyalar aniqlanmadi: %s", exc)
+        return None
+    open_sets = {str(x.get("id")) for x in sets if not ((_when(x.get("end_time")) or now + timedelta(days=1)) <= now)}
+    return {str(a.get("campaign_id")) for a in ads if str(a.get("adset_id")) in open_sets}
+
+
+def _state(c: Mapping[str, Any], live: Optional[set]) -> str:
+    """A campaign's state as the page shows it: Meta's, except that one switched on but no longer shown is ENDED."""
+    said = str(c.get("effective_status") or c.get("status") or "")
+    if said != "ACTIVE" or live is None:
+        return said
+    stop = _when(c.get("stop_time"))
+    return "ACTIVE" if str(c.get("id")) in live and not (stop and stop <= timezone.now()) else ENDED
+
+
+def _ads(env: Mapping[str, str], b: Mapping[str, str], since: Optional[date] = None,
+         until: Optional[date] = None) -> Dict[str, Any]:
+    """The ad account between two days (both counted; the 30 days up to yesterday when not said), with the same number
+    of days just before them to compare with."""
     token = _token(env, b, "ads_token")
     act = b["ad_account_id"] if b["ad_account_id"].startswith("act_") else f"act_{b['ad_account_id']}"
     today = _today()
-    since, until = today - timedelta(days=DAYS), today - timedelta(days=1)
+    if since is None or until is None:
+        since, until = today - timedelta(days=DAYS), today - timedelta(days=1)
+    length = (until - since).days + 1
     span = {"since": since.isoformat(), "until": until.isoformat()}
-    earlier = {"since": (since - timedelta(days=DAYS)).isoformat(), "until": (since - timedelta(days=1)).isoformat()}
+    earlier = {"since": (since - timedelta(days=length)).isoformat(), "until": (since - timedelta(days=1)).isoformat()}
     fields = "spend,impressions,reach,actions"
     account = _get(env, token, act, fields="currency,name")
     totals_rows = _get(env, token, f"{act}/insights", fields=fields, time_range=span).get("data") or []
@@ -558,7 +593,7 @@ def _ads(env: Mapping[str, str], b: Mapping[str, str]) -> Dict[str, Any]:
         by_day[day] = {"day": day, "spend": round(float(r.get("spend") or 0), 2), "leads": _leads(acts),
                        "conversations": int(acts.get(CONVERSATIONS, 0)), "clicks": int(acts.get(LINK_CLICKS, 0))}
     # Meta leaves out the days no ad ran: they are zeros, or one day of ads could not be drawn
-    dates = [(since + timedelta(days=n)).isoformat() for n in range(DAYS)] if by_day else []
+    dates = [(since + timedelta(days=n)).isoformat() for n in range(length)] if by_day else []
     days = [by_day.get(d) or {"day": d, "spend": 0, "leads": 0, "conversations": 0, "clicks": 0} for d in dates]
     camps = {str(c.get("id")): c for c in _pages(
         env, token, f"{act}/campaigns", 500, limit=100,
@@ -566,8 +601,10 @@ def _ads(env: Mapping[str, str], b: Mapping[str, str]) -> Dict[str, Any]:
     spent = {str(r.get("campaign_id")): r for r in _pages(
         env, token, f"{act}/insights", 500, level="campaign", time_range=span, limit=100,
         fields="campaign_id,campaign_name,spend,impressions,reach,frequency,actions")}
-    # every campaign that spent in the 30 days, and every one switched on even when it did not
-    ids = list(spent) + [i for i, c in camps.items() if c.get("effective_status") == "ACTIVE" and i not in spent]
+    live = _delivering(env, token, act)
+    states = {i: _state(c, live) for i, c in camps.items()}
+    # every campaign that spent in the 30 days, and every one really shown now even when it did not
+    ids = list(spent) + [i for i in camps if states[i] == "ACTIVE" and i not in spent]
     worked = []
     for i in ids:
         c, r = camps.get(i, {}), spent.get(i, {})
@@ -586,17 +623,167 @@ def _ads(env: Mapping[str, str], b: Mapping[str, str]) -> Dict[str, Any]:
         stop = _when(c.get("stop_time"))
         freq = float(r.get("frequency") or 0) or None
         rows.append({"id": i, "name": str(r.get("campaign_name") or c.get("name") or ""),
-                     "status": str(c.get("effective_status") or c.get("status") or ""),
+                     "status": states.get(i) or str(c.get("effective_status") or c.get("status") or ""),
                      "goal": str(c.get("objective") or ""), "result_type": kind,
                      "daily_budget": round(int(budget) / 100, 2) if budget else None,
                      "ends": stop.date().isoformat() if stop else None, "spend": s["spend"], "results": results,
                      "cost_per_result": cost, "leads": s["leads"], "conversations": s["conversations"],
                      "cost_per_lead": s["cost_per_lead"], "cost_per_conversation": s["cost_per_conversation"],
                      "clicks": s["clicks"], "ctr_pct": s["ctr_pct"], "frequency": round(freq, 2) if freq else None,
-                     "video_views": s["video_views"], "warnings": _warnings(c, s, freq, typical, cost),
+                     "video_views": s["video_views"],
+                     "warnings": _warnings({**c, "effective_status": states.get(i)}, s, freq, typical, cost),
                      "read_at": read_at})
     rows.sort(key=lambda r: (r["status"] != "ACTIVE", -r["spend"]))
-    totals["active"] = sum(1 for c in camps.values() if c.get("effective_status") == "ACTIVE")
+    totals["active"] = sum(1 for i in camps if states[i] == "ACTIVE")
     return {"sync": {"source": "meta-ads", "last_run_at": read_at, "last_ok_at": read_at, "ok": True, "error": None},
             "brand": b.get("name") or "", "own": True, "currency": str(account.get("currency") or ""),
-            "totals": totals, "previous": previous, "days": days, "campaigns": rows}
+            "totals": totals, "previous": previous, "days": days, "campaigns": rows,
+            "since": span["since"], "until": span["until"]}
+
+
+# ------------------------------------------------------------------ a span of days chosen on the page
+
+MAX_SPAN = 366                           # days in one span
+IG_WINDOW = 30 * 86400                   # Meta gives an account's insights 30 days at a time (30 whole days pass)
+PERIOD_KEEP = timedelta(minutes=10)      # a span read this long ago is given again without asking Meta
+_periods: Dict[Tuple[str, str, str, str], Tuple[datetime, Dict[str, Any]]] = {}
+
+
+class SpanError(ValueError):
+    """The days asked for cannot be read: its text is the code the page words."""
+
+
+def span_of(since: str, until: str) -> Tuple[date, date]:
+    """The two days of a span as the page sent them (YYYY-MM-DD), checked."""
+    try:
+        a, b = date.fromisoformat(str(since)), date.fromisoformat(str(until))
+    except ValueError:
+        raise SpanError("dates") from None
+    if a > b:
+        raise SpanError("order")
+    if b > _today():
+        raise SpanError("future")
+    if (b - a).days + 1 > MAX_SPAN:
+        raise SpanError("long")
+    return a, b
+
+
+def _seconds(a: date, b: date) -> Tuple[int, int]:
+    """The days a..b (both counted, the site's time zone) as Unix seconds, never past now."""
+    zone = timezone.get_current_timezone()
+    start = datetime.combine(a, datetime.min.time(), zone)
+    end = datetime.combine(b + timedelta(days=1), datetime.min.time(), zone)
+    return int(start.timestamp()), min(int(end.timestamp()), int(time.time()))
+
+
+def _windows(since: int, until: int) -> List[Tuple[int, int]]:
+    out, at = [], since
+    while at < until:
+        out.append((at, min(at + IG_WINDOW, until)))
+        at += IG_WINDOW
+    return out
+
+
+def _ig_span(env, token, ig, a: date, b: date, followers: Optional[int], days: bool) -> Dict[str, Any]:
+    """The account's own numbers between two days: reach, views, the posts published and their likes. Reach over more
+    than 30 days is the sum of its 30-day parts (a person seen in two parts is counted twice): `reach_approx`."""
+    since, until = _seconds(a, b)
+    parts = _windows(since, until)
+    out: Dict[str, Any] = {"reach": None, "views": None, "posts": 0, "avg_likes": None, "engagement_pct": None,
+                           "new_followers": None, "reach_approx": len(parts) > 1, "errors": []}
+    if not parts:
+        return out
+    try:
+        out["reach"] = sum(_total(env, token, ig, "reach", s, u) or 0 for s, u in parts)
+    except MetaError as exc:
+        out["errors"].append(f"reach: {str(exc)[:160]}")
+    try:
+        out["views"] = sum(_total(env, token, ig, "views", s, u) or 0 for s, u in parts)
+    except MetaError as exc:
+        out["errors"].append(f"views: {str(exc)[:160]}")
+    try:
+        media = _pages(env, token, f"{ig}/media", MAX_MEDIA, limit=100, since=since, until=until,
+                       fields="id,timestamp,like_count,comments_count")
+        inside = [m for m in media for t in [_when(m.get("timestamp"))] if t and since <= t.timestamp() < until]
+        out["posts"] = len(inside)
+        if inside:
+            out["avg_likes"] = round(mean(int(m.get("like_count") or 0) for m in inside))
+            if followers:
+                both = mean(int(m.get("like_count") or 0) + int(m.get("comments_count") or 0) for m in inside)
+                out["engagement_pct"] = round(both / followers * 100, 1)
+    except MetaError as exc:
+        out["errors"].append(f"posts: {str(exc)[:160]}")
+    if not days:
+        return out
+    try:
+        series: Dict[str, int] = {}
+        for s, u in parts:
+            series.update(dict(_series(env, token, ig, "reach", s, u)))
+        out["reach_days"] = [{"day": d, "value": v} for d, v in sorted(series.items())
+                             if a.isoformat() <= d <= b.isoformat()]
+    except MetaError as exc:
+        out["errors"].append(f"reach days: {str(exc)[:160]}")
+    if since >= int(time.time()) - DAYS * 86400:          # Meta keeps the followers gained each day for 30 days only
+        try:
+            gained = _series(env, token, ig, "follower_count", since, until)
+            out["new_followers"] = sum(v for d, v in gained if a.isoformat() <= d <= b.isoformat())
+        except MetaError as exc:
+            out["errors"].append(f"followers: {str(exc)[:160]}")
+    return out
+
+
+def period(env: Mapping[str, str], name: str, since: date, until: date) -> Dict[str, Any]:
+    """The brand between two days chosen on the page, read from Meta now (kept ten minutes), and the same number of
+    days just before them: the account's reach, views and posts, and the ad account's every number and campaign.
+    Today's followers, the audience and the reels' own numbers are not of a span: the page keeps them as they are."""
+    key, b, _names = _brand(env, name)
+    length = (until - since).days + 1
+    before = (since - timedelta(days=length), since - timedelta(days=1))
+    out: Dict[str, Any] = {"brand": (b.get("name") or key) if key else None, "since": since.isoformat(),
+                           "until": until.isoformat(), "days": length,
+                           "previous": {"since": before[0].isoformat(), "until": before[1].isoformat()},
+                           "tiles": None, "before": None, "reach_days": [], "ads": None, "sales": None, "errors": []}
+    if key is None:
+        return out
+    held = (key, out["since"], out["until"], _fingerprint(env, b))
+    now = timezone.now()
+    kept = _periods.get(held)
+    if kept and now - kept[0] < PERIOD_KEEP:
+        return kept[1]
+    missing = _missing(env, b)
+    snap = _kept(AnalyticsSnapshot.objects.filter(key=key).first()) or {}
+    followers = (snap.get("tiles") or {}).get("followers")
+
+    def instagram() -> Optional[Tuple[Dict[str, Any], Dict[str, Any]]]:
+        if missing["instagram"]:
+            return None
+        ig, token = b["ig_user_id"], _token(env, b, "ig_token")
+        return (_ig_span(env, token, ig, since, until, followers, True),
+                _ig_span(env, token, ig, before[0], before[1], followers, False))
+
+    def ads() -> Optional[Dict[str, Any]]:
+        if missing["ads"]:
+            return None
+        try:
+            return _ads(env, b, since, until)
+        except MetaError as exc:
+            out["errors"].append(f"ads: {str(exc)[:160]}")
+            return None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        ig_job, ads_job = pool.submit(instagram), pool.submit(ads)
+        both, out["ads"] = ig_job.result(), ads_job.result()
+    if both:
+        mine, earlier = both
+        out["errors"] += mine.pop("errors")
+        earlier.pop("errors")
+        out["reach_days"] = mine.pop("reach_days", [])
+        out["tiles"], out["before"] = mine, earlier
+    if out["ads"] is not None:              # what the ads brought in money: the operations centre's own rentals
+        out["sales"] = sales.block(since, until, before, out["ads"])
+    out["read_at"] = _iso(now)
+    for old in [k for k, (at, _) in _periods.items() if now - at >= PERIOD_KEEP]:
+        _periods.pop(old, None)
+    if not out["errors"]:
+        _periods[held] = (now, out)
+    return out

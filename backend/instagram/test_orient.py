@@ -132,6 +132,19 @@ class OrientTests(SimpleTestCase):
         got = orient.search({"nom": "tesla", "klass": "Biznes"})                      # no such car: the class's others
         self.assertEqual(([m["nom"] for m in got["yaqinlari"]], "yo'q" in got["izoh"]), (["BMW i5"], True))
 
+    def test_a_name_said_in_other_words_and_a_name_only_partly_there(self):
+        rows = [{"make": "Mercedes-Benz", "model": "GTS", "class": "Premium", "daily_rate": 12000000},
+                {"make": "Mercedes-Benz", "model": "AMG GT 43 4-Door", "class": "Premium", "daily_rate": 5000000},
+                {"make": "Porsche", "model": "911 Targa 4 GTS", "class": "Premium", "daily_rate": 18000000},
+                {"make": "LiXiang", "model": "L9", "class": "Biznes", "daily_rate": 2200000}]
+        with mock.patch.object(orient, "catalog", lambda: orient._models(rows)):
+            self.assertEqual(self.names(nom="AMG GTS"), ("TOPILDI", ["Mercedes-Benz GTS"]))       # not the GT 43
+            self.assertEqual(self.names(nom="amg gt 43"), ("TOPILDI", ["Mercedes-Benz AMG GT 43 4-Door"]))
+            self.assertEqual(self.names(nom="Li Auto L9"), ("TOPILDI", ["LiXiang L9"]))
+            got = orient.search({"nom": "porsche cayenne"})                                   # a Porsche, but not that one
+            self.assertEqual((got["holat"], [m["nom"] for m in got["yaqinlari"]]), ("TOPILMADI", ["Porsche 911 Targa 4 GTS"]))
+            self.assertIn("mijozdan", got["izoh"])
+
     def test_two_spellings_of_one_model_are_one(self):
         rows = [{"make": "Lamborghini", "model": "Urus", "class": "Premium", "daily_rate": 25000000, "color": "sariq"},
                 {"make": "LOMBORGHINI", "model": "URUS", "class": "Premium", "daily_rate": 25000000, "color": "qora"},
@@ -185,6 +198,14 @@ class OrientTests(SimpleTestCase):
             self.assertEqual(orient.search({})["holat"], "XATO")
             self.assertIsNone(orient.push(SimpleNamespace(channel="ig", username="ali"), {"ism": "Ali", "telefon": "1"}, {}))
         self.assertEqual(self.api.calls, [])
+
+    def test_a_customer_who_came_from_an_ad_is_written_as_target(self):
+        """A Direct conversation that began from an ad (Meta's referral on the contact): the request's source is
+        «Target», so Marketing's ROMI counts its rental; one who wrote by themselves stays «Instagram»."""
+        card = {"ism": "Ali", "telefon": "+998901112233", "xulosa": "-"}
+        ad = orient.push(SimpleNamespace(channel="ig", username="a", source_ad_id="120200000000000"), card, {})
+        own = orient.push(SimpleNamespace(channel="ig", username="b", source_ad_id=""), {**card, "telefon": "+998935556677"}, {})
+        self.assertEqual((self.api.leads[ad["id"]]["source"], self.api.leads[own["id"]]["source"]), ("#target #instagram", "Instagram"))
 
     def test_a_lead_is_written_once_and_its_note_follows_the_card(self):
         c = SimpleNamespace(channel="ig", username="ali_v")

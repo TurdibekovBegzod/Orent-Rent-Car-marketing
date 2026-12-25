@@ -86,6 +86,73 @@ export interface AdsBlock {
   previous?: AdSums | null;
   days?: { day: string; spend: number; leads: number; conversations: number; clicks: number }[];
   campaigns?: CampaignRow[];
+  since?: string;
+  until?: string;
+}
+
+/** The account's own numbers between two days (analytics.period). */
+export interface SpanTiles {
+  reach: number | null;
+  views: number | null;
+  posts: number;
+  avg_likes: number | null;
+  engagement_pct: number | null;
+  /** Meta keeps the followers gained each day for 30 days only: null for older days. */
+  new_followers: number | null;
+  /** Over 30 days: the sum of 30-day parts, so a person seen in two parts is counted twice. */
+  reach_approx: boolean;
+}
+
+/** Marketing → Analytics between the days chosen at the top, and the same number of days before them. */
+export interface PeriodPage {
+  brand: string | null;
+  since: string;
+  until: string;
+  days: number;
+  previous: { since: string; until: string };
+  tiles: SpanTiles | null;
+  before: SpanTiles | null;
+  reach_days: Point[];
+  ads: AdsBlock | null;
+  sales?: SalesBlock | null;
+  errors: string[];
+}
+
+/** The ads' sales counted one way (backend/marketing/sales.py): `revenue` in so'm, `*_money`, `net`, `cost_per_sale`
+ *  and `avg_check` in the ad account's currency (null when there is no rate to turn so'm into it). */
+export interface SalesWay {
+  sales: number;
+  revenue: number;
+  revenue_money: number | null;
+  romi_pct: number | null;
+  net: number | null;
+  cost_per_sale: number | null;
+  avg_check: number | null;
+  share_pct?: number | null;
+  channels?: { channel: string; sales: number; revenue: number; revenue_money: number | null }[];
+  previous?: SalesWay;
+}
+
+/** What the ads brought in money between the days chosen: the operations centre's rentals whose seller marked the
+ *  channel «Target» (`target`), or «Target» and «Instagram» (`instagram`). */
+export interface SalesBlock {
+  currency: string;
+  usd_rate: number | null;
+  rate_source: "set" | "cbu" | "centre" | "";
+  spend: number | null;
+  people: number | null;
+  /** Rentals written in those days, and those of them with no channel marked. */
+  all: number;
+  unmarked: number;
+  /** Marked «Instagram» but the customer wrote by themselves (not from an ad): left out. */
+  organic?: number;
+  /** The first day counted (YYYY-MM-DD): the rentals before it stay out. */
+  since?: string;
+  /** The ads' own requests in «Murojaatlar» in those days: how many were written, by tag and by stage, what was sold
+   *  and what was called off. */
+  funnel?: { requests: number; kinds: Record<string, number>; stages: { key: string; count: number }[];
+             sales: number; cancelled: number; cancelled_sum: number };
+  ways: { target: SalesWay };
 }
 
 export interface Point {

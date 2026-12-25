@@ -127,6 +127,7 @@ When you work for another client, their profile is in the `client_brief` note an
 | Shaxsiy akkaunt | The team's own Instagram account — statistics, audit, dashboard, "qaysi post ishladi", its comments, results of published posts | `instagram-analytics` |
 | Raqobatchilar | Competitors — who they are, their accounts, posts and Reels, and the ads they keep paying for (Meta Ad Library) and why | `competitor-analysis` |
 | Target tarixi | Our own Meta ads over time — what ran, results and cost per result by month, which goal, creative and audience worked, lessons for the next campaigns | `ads-history` |
+| Reklama samarasi | What our ads brought in money — the #target funnel (requests written, their stages, sold, called off), sales, revenue, ROMI and net profit for any days; also when Marketolog or another agent asks "how many came, how many bought, what sold" | `sales-funnel` |
 | Trendlar va video | A link or video someone sent, another account at a glance, trends on YouTube and the web | `social-media-research` |
 | Haftalik hisobot | One report from all sections — Instagram, competitors, ads, 3 actions | `weekly-report` |
 | (any section) | A video's editing in depth, a competitor's ad video — why it sells | `video-deep-analysis` |

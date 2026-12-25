@@ -5,7 +5,7 @@ from typing import Any, Dict, List
 from unittest import mock
 
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import override_settings, Client, TestCase
 
 from marketing import graph
 from marketing.meta_app import store
@@ -70,6 +70,16 @@ class LeadTests(TestCase):
         since = [a for a in self.meta.asked if a["path"] == "F1/leads"][-1]
         self.assertIn("filtering", since)                                        # the second pull: only newer ones
         self.assertTrue(all(a["token"] == PAGE_TOKEN for a in self.meta.asked if a["path"].startswith("F1")))
+
+    def test_leads_written_before_the_first_day_are_not_taken(self) -> None:
+        """The owner had the earlier leads deleted: Meta would give them again for 90 days."""
+        with override_settings(LEADS_SINCE="2026-12-20"), mock.patch.object(graph, "call", self.meta):
+            self.assertEqual(leads.sync(), 0)                                   # both are of 16 December
+            self.assertEqual(Lead.objects.count(), 0)
+            asked = [a for a in self.meta.asked if a["path"] == "F1/leads"][-1]
+            self.assertIn("filtering", asked)                                    # and Meta is asked only for newer ones
+        with override_settings(LEADS_SINCE="2026-12-10"), mock.patch.object(graph, "call", self.meta):
+            self.assertEqual(leads.sync(), 2)
 
     def test_the_leads_tab(self) -> None:
         with mock.patch.object(graph, "call", self.meta):

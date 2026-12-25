@@ -1,5 +1,27 @@
 """What the LLM sees of the ads tools (the team's own Meta ad account)."""
 
+SALES_FUNNEL = {
+    "name": "sales_funnel",
+    "description": (
+        "What the client's ads brought in MONEY, from the client's panel (free, read-only, numbers only): the #target "
+        "funnel between two days — how many requests the ads wrote (by tag: '#target #instagram' wrote in Direct from "
+        "an ad, '#target #lead' a lead form), how many stand at each stage (new, contacted, offer, booked, won, "
+        "lost), how many rentals were sold and how many were called off — and the money: revenue, ROMI, net profit "
+        "(revenue minus ad spend), the cost of one sale, the average rental, against the days before. ads_report "
+        "gives what Meta knows (spend, reach, conversations, leads); this gives what happened after: sales. No split "
+        "by campaign or ad, no customer's name or phone."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "days": {"type": "integer", "description": "The last N days up to today, 1-366 (default 30)"},
+            "since": {"type": "string", "description": "Or an exact first day YYYY-MM-DD (with until)"},
+            "until": {"type": "string", "description": "Last day YYYY-MM-DD (default today)"},
+        },
+        "required": [],
+    },
+}
+
 ADS_REPORT = {
     "name": "ads_report",
     "description": (

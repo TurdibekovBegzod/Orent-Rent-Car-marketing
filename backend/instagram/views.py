@@ -9,7 +9,7 @@ from django.views.decorators.http import require_http_methods
 from marketing.meta_app import setting
 
 from .models import WebhookEvent
-from .services import process_event, verify_signature
+from .services import process_event, verify_signature, without_comments
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +42,12 @@ def webhook(request):
         return HttpResponseBadRequest("invalid json", content_type="text/plain")
     if not isinstance(payload, dict):
         return HttpResponseBadRequest("invalid payload", content_type="text/plain")
+
+    # Comments under posts are not kept and not shown anywhere (the owner, 2026-12-26): they are taken out of what
+    # Meta sent before anything is written, and a request with nothing else in it is only acknowledged.
+    payload = without_comments(payload)
+    if payload is None:
+        return HttpResponse("EVENT_RECEIVED", content_type="text/plain")
 
     event = WebhookEvent.objects.create(
         object_type=str(payload.get("object") or "")[:32],

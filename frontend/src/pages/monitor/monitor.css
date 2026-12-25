@@ -1415,3 +1415,39 @@ section[data-view]:not([data-view="live"]):not([hidden]) > * > * { animation: mo
   .rule, .rules-cols { gap: 10px; padding-left: 4px; padding-right: 4px; }
   .rule-panel { padding-left: 0; }
 }
+
+/* Marketing → Analytics: the days chosen at the top — ready spans on the left, two dates on the right, one line */
+.mk-span { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; margin-bottom: 8px; }
+.mk-span .seg { height: 36px; align-items: center; }
+.mk-span .seg button { height: 30px; padding: 0 12px; }
+.mk-span-dates { display: flex; align-items: center; gap: 8px; height: 36px; color: var(--faint); }
+.mk-span-dates input { height: 36px; width: 142px; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  border-radius: 10px; padding: 0 8px; outline: none; font: inherit; font-size: 13px; }
+.mk-span-dates input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.mk-span-note { margin: 0 2px 14px; }
+
+/* a number against the days before: green when it is the better way, red when the worse (spend: less is better) */
+.mk-delta { font-weight: 640; white-space: nowrap; }
+.mk-delta.up { color: var(--ok); }
+.mk-delta.down { color: var(--bad); }
+
+/* Marketing → Analytics: a row of money tiles — the sum and its currency fit the tile */
+.mk-kpis .kpi .value { font-size: 26px; overflow: hidden; text-overflow: ellipsis; }
+/* "What the ads brought": four wide tiles (the last one tinted by its sign), the road from the ad to the sale */
+.mk-sales-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mk-sales-kpis .kpi.good { background: var(--ok-soft); border-color: transparent; }
+.mk-sales-kpis .kpi.good .label, .mk-sales-kpis .kpi.good .value, .mk-sales-kpis .kpi.good .sub { color: var(--ok); }
+.mk-sales-kpis .kpi.bad { background: var(--bad-soft); border-color: transparent; }
+.mk-sales-kpis .kpi.bad .label, .mk-sales-kpis .kpi.bad .value, .mk-sales-kpis .kpi.bad .sub { color: var(--bad); }
+.mk-flow { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+.mk-flow .step { flex: 1; min-width: 130px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.mk-flow .step .k { font-size: 12px; color: var(--muted); }
+.mk-flow .step .v { font-weight: 640; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mk-flow .step .d { font-size: 11.5px; color: var(--muted); }
+.mk-flow > .i { align-self: center; color: var(--faint); flex: none; }
+.mk-good { color: var(--ok); font-weight: 640; }
+.mk-bad { color: var(--bad); font-weight: 640; }
+@media (max-width: 900px) { .mk-sales-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mk-flow > .i { display: none; } }
+
+.mk-funnel .step { min-width: 104px; }

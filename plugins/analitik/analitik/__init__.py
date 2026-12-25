@@ -13,7 +13,7 @@ content/       content_find / content_note_save (the notes the team reads: accou
 documents/     document_read / document_create / spreadsheet_create — reports and dashboards
 """
 
-from .ads import report
+from .ads import funnel, report
 from .ads import schemas as ads_schemas
 from .content import schemas as content_schemas, tools as content_tools
 from .business import schemas as business_schemas, tools as business_tools
@@ -59,6 +59,8 @@ def register(ctx):
     ctx.register_tool(name="meta_ads", toolset="meta_ads",
                       schema=social_schemas.META_ADS, handler=meta_ads.meta_ads)
     ctx.register_tool(name="ads_report", toolset="ads_read", schema=ads_schemas.ADS_REPORT, handler=report.ads_report)
+    # what the ads brought in money (the #target funnel, sales, ROMI): the client's panel counts it, read-only
+    ctx.register_tool(name="sales_funnel", toolset="ads_read", schema=ads_schemas.SALES_FUNNEL, handler=funnel.sales_funnel)
     ctx.register_tool(name="video_watch", toolset="video_watch",
                       schema=video_schemas.VIDEO_WATCH, handler=video_watch.video_watch)
     ctx.register_tool(name="video_study", toolset="video_watch",

@@ -48,6 +48,7 @@ class FakeGraph:
 
     def __init__(self) -> None:
         self.calls: List[Dict[str, Any]] = []
+        self.no_delivery = False
 
     def __call__(self, method: str, path: str, token: Any, env: Any, *, host: str = "", **p: Any) -> Dict[str, Any]:
         self.calls.append({"method": method, "path": path, "token": token, **p})
@@ -92,7 +93,20 @@ class FakeGraph:
                  "daily_budget": "1500"},
                 {"id": "c2", "name": "Direct", "effective_status": "ACTIVE", "objective": "OUTCOME_ENGAGEMENT"},
                 {"id": "c3", "name": "Old", "effective_status": "PAUSED", "objective": "OUTCOME_TRAFFIC"},
+                # its switch is still on in Meta, but its only ad set's days were over yesterday
+                {"id": "c4", "name": "Over", "effective_status": "ACTIVE", "objective": "OUTCOME_AWARENESS"},
             ]}
+        if path == f"{ACT}/adsets":
+            if self.no_delivery:
+                raise MetaError("(#17) User request limit reached")
+            over = (timezone.now() - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S+0000")
+            later = (timezone.now() + timedelta(days=5)).strftime("%Y-%m-%dT%H:%M:%S+0000")
+            return {"data": [{"id": "s1", "campaign_id": "c1", "end_time": later}, {"id": "s2", "campaign_id": "c2"},
+                             {"id": "s4", "campaign_id": "c4", "end_time": over}]}
+        if path == f"{ACT}/ads":
+            return {"data": [{"id": "a1", "campaign_id": "c1", "adset_id": "s1"},
+                             {"id": "a2", "campaign_id": "c2", "adset_id": "s2"},
+                             {"id": "a4", "campaign_id": "c4", "adset_id": "s4"}]}
         if path == f"{ACT}/insights":
             if p.get("level") == "campaign":
                 return {"data": [{"campaign_id": "c1", "campaign_name": "Lead form", "spend": "60.00",
@@ -147,6 +161,57 @@ class AnalyticsTests(TestCase):
         self.assertIn("frequency:3.4", rows["c1"]["warnings"])
         self.assertEqual(rows["c2"]["warnings"], ["idle"])
         self.assertEqual((ads["currency"], ads["totals"]["leads"], ads["totals"]["active"]), ("USD", 12, 2))
+
+    def test_a_span_of_days_chosen_on_the_page(self) -> None:
+        """The days chosen at the top: the ad account and the account's own numbers between them, and the same number
+        of days before them to compare with."""
+        analytics._periods.clear()
+        today = timezone.localdate()
+        since, until = today - timedelta(days=7), today - timedelta(days=1)
+        got = analytics.period(settings_env(), "orient", since, until)
+        self.assertEqual((got["since"], got["until"], got["days"]), (since.isoformat(), until.isoformat(), 7))
+        self.assertEqual(got["previous"], {"since": (since - timedelta(days=7)).isoformat(),
+                                           "until": (since - timedelta(days=1)).isoformat()})
+        spans = [c["time_range"] for c in self.meta.calls if c["path"] == f"{ACT}/insights" and not c.get("level")
+                 and not c.get("time_increment")]
+        self.assertEqual(spans, [{"since": since.isoformat(), "until": until.isoformat()}, got["previous"]])
+        self.assertEqual((got["ads"]["totals"]["leads"], len(got["ads"]["days"])), (12, 7))   # a row for every day
+        self.assertEqual((got["tiles"]["reach"], got["tiles"]["views"], got["tiles"]["reach_approx"]), (5000, 9000, False))
+        self.assertEqual((got["before"]["reach"], got["before"]["views"]), (5000, 9000))
+        self.assertEqual(got["tiles"]["posts"], 2)                           # the posts of 2 and 5 days ago
+        self.assertEqual(got["errors"], [])
+        calls = len(self.meta.calls)
+        analytics.period(settings_env(), "orient", since, until)
+        self.assertEqual(len(self.meta.calls), calls)                        # asked again at once: Meta is not
+        long = analytics.period(settings_env(), "orient", today - timedelta(days=89), until)
+        self.assertTrue(long["tiles"]["reach_approx"])                       # over 30 days: the sum of its parts
+        self.assertIsNone(long["tiles"]["new_followers"])                    # Meta keeps those 30 days only
+
+    def test_the_days_asked_for_are_checked(self) -> None:
+        today = timezone.localdate()
+        client = Client()
+        client.force_login(get_user_model().objects.create_user("owner", is_staff=True))
+        ask = lambda a, b: client.get("/api/marketing/analytics/period", {"since": a, "until": b})  # noqa: E731
+        for a, b, code in ((today.isoformat(), (today - timedelta(days=1)).isoformat(), "span.order"),
+                           (today.isoformat(), (today + timedelta(days=1)).isoformat(), "span.future"),
+                           ((today - timedelta(days=500)).isoformat(), today.isoformat(), "span.long"),
+                           ("yesterday", today.isoformat(), "span.dates")):
+            r = ask(a, b)
+            self.assertEqual((r.status_code, r.json()["code"]), (400, code))
+        analytics._periods.clear()
+        ok = ask((today - timedelta(days=3)).isoformat(), today.isoformat())
+        self.assertEqual((ok.status_code, ok.json()["days"]), (200, 4))
+
+    def test_a_campaign_whose_days_are_over_is_not_called_on(self) -> None:
+        """Meta keeps a campaign ACTIVE while its switch is on, even when its ad sets ended weeks ago."""
+        ads = analytics.read_now(settings_env(), "orient")["ads"]
+        self.assertNotIn("c4", {c["id"] for c in ads["campaigns"]})          # over and spent nothing: not listed
+        self.assertEqual(analytics._state({"id": "c4", "effective_status": "ACTIVE"}, {"c1"}), analytics.ENDED)
+        self.assertEqual(analytics._state({"id": "c1", "effective_status": "ACTIVE"}, {"c1"}), "ACTIVE")
+        self.assertEqual(analytics._state({"id": "c3", "effective_status": "PAUSED"}, {"c1"}), "PAUSED")
+        self.meta.no_delivery = True                                         # Meta did not say: its word, as before
+        ads = analytics.read_now(settings_env(), "orient")["ads"]
+        self.assertEqual((ads["totals"]["active"], {c["id"] for c in ads["campaigns"]}), (3, {"c1", "c2", "c4"}))
 
     def test_people_from_ads_are_those_who_came_not_those_who_saw(self) -> None:
         ads = analytics.read_now(settings_env(), "orient")["ads"]

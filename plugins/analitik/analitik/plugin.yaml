@@ -13,6 +13,7 @@ provides_tools:
   - youtube_search
   - meta_ads
   - ads_report
+  - sales_funnel
   - video_watch
   - video_study
   - content_find

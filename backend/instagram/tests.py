@@ -184,7 +184,7 @@ class WebhookTests(AppKeys, TestCase):
 
     def test_unknown_event_types_are_stored_without_error(self):
         read = {"sender": {"id": USER_ID}, "recipient": {"id": BUSINESS_ID}, "timestamp": 1, "read": {"mid": "m_1"}}
-        changes = {"object": "instagram", "entry": [{"id": BUSINESS_ID, "changes": [{"field": "comments", "value": {}}]}]}
+        changes = {"object": "instagram", "entry": [{"id": BUSINESS_ID, "changes": [{"field": "mentions", "value": {}}]}]}
         self.assertEqual(self.post(messaging_payload(read)).status_code, 200)
         self.assertEqual(self.post(changes).status_code, 200)
         self.assertEqual(Message.objects.count(), 0)

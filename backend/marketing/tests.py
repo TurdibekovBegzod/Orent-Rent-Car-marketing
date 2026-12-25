@@ -563,12 +563,11 @@ class MetaAppTests(TestCase):
         self.assertIn("messages", app_call[2]["fields"])
         self.assertIn(("1001001/subscribed_apps", PAGE_TOKEN, {"subscribed_fields": "messages"}), written)    # orient: its page
         self.assertIn(("17841400001/subscribed_apps", IG_TOKEN, {"subscribed_fields": "messages"}), written)  # aurora: IG
-        self.assertIn(("17841400001/subscribed_apps", IG_TOKEN, {"subscribed_fields": "messages,comments"}), written)
-        self.assertIn("comments", app_call[2]["fields"])                                    # comments under posts too
+        self.assertNotIn("comments", app_call[2]["fields"])                                 # comments are not taken
+        self.assertFalse([w for w in written if "comments" in str(w[2].get("subscribed_fields") or "")])
         page_call = [w for w in written if w[0] == "555000111/subscriptions" and w[2]["object"] == "page"][0]
         self.assertEqual((page_call[2]["fields"], page_call[2]["callback_url"]), ("leadgen", app_call[2]["callback_url"]))
         self.assertIn(("1001001/subscribed_apps", PAGE_TOKEN, {"subscribed_fields": "messages,leadgen"}), written)
         self.assertTrue(next(b for b in done["brands"] if b["brand"] == "Orient Rent")["leads"])
-        self.assertTrue(next(b for b in done["brands"] if b["brand"] == "Aurora")["comments"])
         self.assertNotIn("apptoken", r.content.decode())
         self.assertNotIn(PAGE_TOKEN, r.content.decode())

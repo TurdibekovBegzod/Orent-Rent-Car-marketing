@@ -9,6 +9,8 @@ Group=rentcar
 UMask=0027
 TimeoutStartSec=30
 ExecStart=/usr/bin/python3 /srv/rentcar/fleet-snapshot.py /home/orient-agent/data/orient-agent.db /var/lib/rentcar-fleet/catalog.json
+# ijaralar: kuni, summasi, holati va sotuvchi belgilagan kanal (ism, telefon, mashina yo'q) — reklama samarasi uchun
+ExecStart=/usr/bin/python3 /srv/rentcar/sales-snapshot.py /home/orient-agent/data/orient-agent.db /var/lib/rentcar-fleet/sales.json
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict

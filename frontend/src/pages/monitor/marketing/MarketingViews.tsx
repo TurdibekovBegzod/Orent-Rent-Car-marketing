@@ -14,6 +14,7 @@ import { useMonitor, type ViewProps } from "../context";
 import { count, dm, short, useSales } from "./logic";
 import { Tile } from "./parts";
 import { marketingTexts, type MarketingTexts } from "./texts";
+import type { PeriodPage } from "./types";
 import type { AdSums, AdsBlock, AnalyticsPage, Audience, BarItem, CampaignRow, ChatNumbers, ComparedTopic, Comparison, Competition, MkSync, MonthRow,
   Point } from "./types";
 
@@ -57,11 +58,21 @@ function pct(n: number | null | undefined): string {
   return n === null || n === undefined ? "—" : `${n}%`;
 }
 
-/** "+12%" against the 30 days before, or null when there is nothing to set it against. */
-function change(now: number, before: number | null | undefined): string | null {
-  if (before === null || before === undefined || !before) return null;
+/** A number against the same days before, coloured: "↑ 12%" green when it went the better way, red when the worse
+ *  (`lessIsBetter`: money spent, a result's price). Null when there is nothing to set it against. */
+function Delta({ now, before, days, s, lessIsBetter }: {
+  now: number | null | undefined; before: number | null | undefined; days: number; s: MarketingTexts; lessIsBetter?: boolean;
+}): ReactNode {
+  if (typeof now !== "number" || !before) return null;
   const v = Math.round(((now - before) / before) * 100);
-  return `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}%`;
+  const good = lessIsBetter ? v < 0 : v > 0;
+  return (
+    <>
+      <span className={`mk-delta${v === 0 ? "" : good ? " up" : " down"}`} data-delta={v}>
+        {v > 0 ? "↑ " : v < 0 ? "↓ " : ""}{Math.abs(v)}%
+      </span>{" "}{fill(s.vsTail, { n: days })}
+    </>
+  );
 }
 
 function brandName(s: MarketingTexts, brand: string): string {
@@ -148,6 +159,52 @@ function useOrder(key: string): [Order, (o: Order) => void] {
 function ordered(items: BarItem[], order: Order): BarItem[] {
   const when = (p: BarItem) => Date.parse(p.date) || 0;
   return [...items].sort((a, b) => (order === "top" ? b.value - a.value || when(b) - when(a) : when(b) - when(a)));
+}
+
+/* ------------------------------------------------------------------ the days chosen at the top */
+type Preset = "1" | "7" | "30" | "90" | "m";
+interface Span { preset: Preset | null; since: string; until: string }
+
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dayOf = (text: string) => new Date(Number(text.slice(0, 4)), Number(text.slice(5, 7)) - 1, Number(text.slice(8, 10)));
+const moved = (text: string, days: number) => { const d = dayOf(text); d.setDate(d.getDate() + days); return iso(d); };
+const dayMonth = (text: string) => `${text.slice(8, 10)}.${text.slice(5, 7)}`;
+
+/** A ready span, counted from the server's today: N days end yesterday (a day is whole only once it is over); today
+ *  and this month end today. */
+function presetSpan(preset: Preset, today: string): Span {
+  if (preset === "1") return { preset, since: today, until: today };
+  if (preset === "m") return { preset, since: `${today.slice(0, 8)}01`, until: today };
+  return { preset, since: moved(today, -Number(preset)), until: moved(today, -1) };
+}
+
+function SpanBar({ span, today, onChange }: { span: Span; today: string; onChange: (s: Span) => void }) {
+  const { lang } = useMonitor();
+  const s = marketingTexts[lang];
+  const names: [Preset, string][] = [["1", s.spanToday], ["7", fill(s.spanDays, { n: 7 })], ["30", fill(s.spanDays, { n: 30 })],
+    ["90", fill(s.spanDays, { n: 90 })], ["m", s.spanMonth]];
+  const own = (since: string, until: string) => {
+    if (!since || !until || until > today) return;
+    onChange({ preset: null, since: since > until ? until : since, until });
+  };
+  return (
+    <div className="mk-span" id="mk-span">
+      <div className="seg" role="group" aria-label={s.spanLabel}>
+        {names.map(([key, label]) => (
+          <button key={key} type="button" className={span.preset === key ? "on" : undefined} aria-pressed={span.preset === key}
+                  data-span={key} onClick={() => onChange(presetSpan(key, today))}>{label}</button>
+        ))}
+      </div>
+      <div className="mk-span-dates">
+        <Icon name="calendar" className="i sm" />
+        <input type="date" id="mk-span-since" aria-label={s.spanFrom} value={span.since} max={span.until}
+               onChange={(e) => own(e.target.value, span.until)} />
+        <span aria-hidden="true">–</span>
+        <input type="date" id="mk-span-until" aria-label={s.spanTo} value={span.until} min={span.since} max={today}
+               onChange={(e) => own(span.since, e.target.value)} />
+      </div>
+    </div>
+  );
 }
 
 function OrderSeg({ value, onChange, s, id }: { value: Order; onChange: (o: Order) => void; s: MarketingTexts; id: string }) {
@@ -381,6 +438,14 @@ function CompetitionCards({ c, m, busy, onCompare }: {
         </p>
       )}
       {m?.error && !working && <p className="note">{fill(s.compareFailed, { error: m.error })}</p>}
+      {/* no competitors listed and nothing compared: one card says so once, not four cards with the same words */}
+      {!c.listed && !shown && !c.accounts.length ? (
+        <Card title={s.rivalsEmptyTitle} id="mk-rivals-empty">
+          <p className="note">{s.rivalsNone}</p>
+          <p className="note">{s.gapsNone}</p>
+        </Card>
+      ) : (
+      <>
       <div className="grid2">
         <Card title={s.gaps} id="mk-gaps">{shown ? <TopicList rows={shown.they_only} none={s.noGaps} /> : <p className="note">{none}</p>}</Card>
         <Card title={s.ourOwn} id="mk-ours">{shown ? <TopicList rows={shown.we_only} none={s.noOurOwn} /> : <p className="note">{none}</p>}</Card>
@@ -415,6 +480,8 @@ function CompetitionCards({ c, m, busy, onCompare }: {
           ) : <p className="note">{c.listed && c.failed.length ? fill(s.rivalsFailed, { error: c.failed[0].error }) : s.rivalsNone}</p>}
         </Card>
       </div>
+      </>
+      )}
     </>
   );
 }
@@ -496,17 +563,16 @@ function Campaigns({ rows, cur, totals }: { rows: CampaignRow[]; cur: string; to
 }
 
 /** The brand's ad account: the last 30 days (against the 30 before when they are kept), each day, each campaign. */
-function AdsSection({ ads }: { ads: AdsBlock | undefined }) {
+function AdsSection({ ads, days = 30 }: { ads: AdsBlock | undefined; days?: number }) {
   const { lang } = useMonitor();
   const s = marketingTexts[lang];
   if (!ads) return null;
   const t = ads.totals;
   const cur = ads.currency || "";
   const prev = ads.previous;
-  const vs = (now: number, before: number | undefined) => {
-    const v = change(now, before);
-    return v ? fill(s.vsBefore, { v }) : null;
-  };
+  const vs = (now: number, before: number | undefined, lessIsBetter = false) =>
+    typeof now === "number" && before ? <Delta now={now} before={before} days={days} s={s} lessIsBetter={lessIsBetter} /> : null;
+  const both = (text: string | null, delta: ReactNode) => (text && delta ? <>{text} · {delta}</> : text || delta || undefined);
   return (
     <section className="mk-section" id="mk-ads">
       <h2 className="section-title">{s.adsTitle}</h2>
@@ -516,15 +582,17 @@ function AdsSection({ ads }: { ads: AdsBlock | undefined }) {
           {ads.own === false && <p className="note">{s.adsShared}</p>}
           <div className="kpis mk-kpis" id="mk-ads-kpis">
             <Tile id="mk-a-spend" label={s.kSpend} value={money(t.spend, cur, lang)}
-                  sub={vs(t.spend, prev?.spend) ?? fill(s.activeSub, { n: t.active ?? 0 })} />
+                  sub={vs(t.spend, prev?.spend, true) ?? fill(s.activeSub, { n: t.active ?? 0 })} />
             <Tile id="mk-a-people" label={s.kPeople} value={num(t.people)} sub={vs(t.people, prev?.people) ?? s.peopleSub} />
             <Tile id="mk-a-person" label={s.kPerPerson} value={money(t.cost_per_person, cur, lang)} sub={s.perPersonSub} />
             <Tile id="mk-a-leads" label={s.kLeads} value={num(t.leads)}
-                  sub={t.cost_per_lead !== null ? fill(s.perLead, { v: money(t.cost_per_lead, cur, lang) }) : undefined} />
+                  sub={both(t.cost_per_lead !== null ? fill(s.perLead, { v: money(t.cost_per_lead, cur, lang) }) : null,
+                            vs(t.leads, prev?.leads))} />
             <Tile id="mk-a-conv" label={s.kConversations} value={num(t.conversations)}
-                  sub={t.cost_per_conversation !== null ? fill(s.perConversation, { v: money(t.cost_per_conversation, cur, lang) }) : undefined} />
+                  sub={both(t.cost_per_conversation !== null ? fill(s.perConversation, { v: money(t.cost_per_conversation, cur, lang) }) : null,
+                            vs(t.conversations, prev?.conversations))} />
             <Tile id="mk-a-clicks" label={s.kClicks} value={num(t.clicks)}
-                  sub={t.ctr_pct !== null ? fill(s.ctrSub, { v: t.ctr_pct }) : undefined} />
+                  sub={both(t.ctr_pct !== null ? fill(s.ctrSub, { v: t.ctr_pct }) : null, vs(t.clicks, prev?.clicks))} />
           </div>
           <div className="grid2">
             <Card title={s.spendDays} series={4}>
@@ -590,12 +658,12 @@ function Lacks({ id, title, text }: { id: string; title?: string; text: string }
 }
 
 /** The ads part: its numbers, or what the brand lacks for them. */
-function AdsPart({ data }: { data: AnalyticsPage }) {
+function AdsPart({ data, ads, days }: { data: AnalyticsPage; ads?: AdsBlock | null; days?: number }) {
   const { lang } = useMonitor();
   const s = marketingTexts[lang];
   const lacks = data.missing?.ads || [];
   if (lacks.length) return <Lacks id="mk-ads" title={s.adsTitle} text={fill(s.adsLacks, { fields: lacking(lacks, s) })} />;
-  return <AdsSection ads={data.ads ?? undefined} />;
+  return <AdsSection ads={(ads === undefined ? data.ads : ads) ?? undefined} days={days} />;
 }
 
 /* ------------------------------------------------------------------ #marketing-analytics */
@@ -611,6 +679,16 @@ export function MarketingAnalyticsView({ active, visit }: ViewProps) {
   const [postOrder, setPostOrder] = useOrder("mk-order-posts");
   const [reelOrder, setReelOrder] = useOrder("mk-order-reels");
   const { data } = useSales<AnalyticsPage>("marketing-analytics", "/api/marketing/analytics", q, active, visit + again);
+  // the days chosen at the top: the last 30 until another span is picked; read from Meta for the brand shown
+  const [picked, setPicked] = useState<Span | null>(null);
+  const today = data?.today || "";
+  const span = picked ?? (today ? presetSpan("30", today) : null);
+  const spanQ = new URLSearchParams({ ...(brand !== null ? { brand } : {}), since: span?.since || "", until: span?.until || "" }).toString();
+  const canRead = Boolean(active && span && data && data.brand !== null && data.missing
+    && (!data.missing.instagram.length || !data.missing.ads.length));
+  const got = useSales<PeriodPage>("marketing-analytics-period", "/api/marketing/analytics/period", spanQ, canRead, visit, { quiet: true });
+  const p = span && got.data && got.data.since === span.since && got.data.until === span.until ? got.data : null;
+  const usual = Boolean(span && span.preset === "30");       // the hourly read is of these same days: shown until Meta answers
   const waiting = Boolean(active && data?.reading && polls < 60);
   useEffect(() => {
     if (!waiting) return;
@@ -673,11 +751,22 @@ export function MarketingAnalyticsView({ active, visit }: ViewProps) {
       )}
       {!data ? <LoadingPanel /> : (
         <>
+          {span && readable && (
+            <>
+              <SpanBar span={span} today={today} onChange={setPicked} />
+              <p className="note mk-span-note" id="mk-span-note" aria-live="polite">
+                {p ? fill(s.spanShown, { from: dayMonth(p.since), to: `${dayMonth(p.until)}.${p.until.slice(0, 4)}`, n: p.days,
+                                         pfrom: dayMonth(p.previous.since), pto: dayMonth(p.previous.until) })
+                  : got.failed ? fill(s.spanFailed, { error: got.error }) : s.spanReading}
+                {p && p.errors.length ? ` ${fill(s.spanSome, { error: p.errors[0] })}` : ""}
+              </p>
+            </>
+          )}
           <SyncLine sync={data.sync} />
           {!t && data.brand !== null && data.missing ? (
             <>
               <div className="kpis mk-kpis" id="mk-kpis">
-                {[s.kFollowers, s.kNewFollowers, s.kReach, s.kViews, s.kLikes, s.kReels].map((label, i) => (
+                {[s.kFollowers, s.kNewFollowers, fill(s.kReach, { n: 30 }), fill(s.kViews, { n: 30 }), s.kLikes, s.kReels].map((label, i) => (
                   <Tile key={i} id={`mk-k-${i}`} label={label} value="—" sub="" />
                 ))}
               </div>
@@ -685,17 +774,37 @@ export function MarketingAnalyticsView({ active, visit }: ViewProps) {
                 ? <Lacks id="mk-instagram" text={fill(s.igLacks, { fields: lacking(data.missing.instagram, s) })} />
                 : data.reading && <p className="note" id="mk-reading">{fill(s.brandReading, { brand: brandName(s, data.brand) })}</p>}
               <ChatsSection chats={data.chats} />
-              <AdsPart data={data} />
+              <AdsPart data={data} ads={p ? p.ads : usual ? undefined : null} days={p?.days} />
             </>
           ) : !t ? <><p className="note">{s.noBrand}</p><ChatsSection chats={data.chats} /></> : (
             <>
               <div className="kpis mk-kpis" id="mk-kpis">
                 <Tile id="mk-k-followers" label={s.kFollowers} value={num(t.followers)} sub={t.account} />
-                <Tile id="mk-k-new" label={s.kNewFollowers} value={num(t.new_followers)} sub={s.last30} />
-                <Tile id="mk-k-reach" label={s.kReach} value={num(t.reach)} sub={s.reachSub} />
-                <Tile id="mk-k-views" label={s.kViews} value={num(t.views)} sub={s.viewsSub} />
-                <Tile id="mk-k-likes" label={s.kLikes} value={num(t.avg_likes)}
-                      sub={fill(typeof t.engagement_pct === "number" ? s.likesSubEr : s.likesSub, { n: t.posts, er: t.engagement_pct ?? 0 })} />
+                {(() => {
+                  // the days chosen: Meta's answer for them, the hourly read of the same 30 days until it comes
+                  const now = p?.tiles ?? (usual && !p ? t : null);
+                  const was = p?.before;
+                  const n = p?.days ?? 30;
+                  const vs = (a: number | null | undefined, b: number | null | undefined) =>
+                    typeof a === "number" && b ? <Delta now={a} before={b} days={n} s={s} /> : null;
+                  const approx = p?.tiles?.reach_approx ? ` (${s.spanReachApprox})` : "";
+                  return (
+                    <>
+                      {/* Meta keeps the followers gained 30 days only: the usual 30 days show the hourly read's */}
+                      <Tile id="mk-k-new" label={s.kNewFollowers}
+                            value={num(now?.new_followers ?? (usual ? t.new_followers : null))}
+                            sub={usual ? s.last30 : p?.tiles && p.tiles.new_followers === null ? s.spanNoFollowers : s.spanOf} />
+                      <Tile id="mk-k-reach" label={fill(s.kReach, { n })} value={num(now?.reach)}
+                            sub={<>{vs(now?.reach, was?.reach) ?? s.reachSub}{approx}</>} />
+                      <Tile id="mk-k-views" label={fill(s.kViews, { n })} value={num(now?.views)}
+                            sub={vs(now?.views, was?.views) ?? s.viewsSub} />
+                      <Tile id="mk-k-likes" label={s.kLikes} value={num(now?.avg_likes)}
+                            sub={vs(now?.avg_likes, was?.avg_likes)
+                              ?? fill(typeof now?.engagement_pct === "number" ? s.likesSubEr : s.likesSub,
+                                      { n: now?.posts ?? 0, er: now?.engagement_pct ?? 0 })} />
+                    </>
+                  );
+                })()}
                 <Tile id="mk-k-reels" label={s.kReels} value={t.reels_watch ? `${t.reels_watch} s` : "—"}
                       sub={t.video_views ? fill(s.videoViewsSub, { n: count(t.video_views), v: t.videos ?? 0 }) : s.reelsSub} />
               </div>
@@ -706,7 +815,7 @@ export function MarketingAnalyticsView({ active, visit }: ViewProps) {
                   {(data.followers_days || []).some((p) => !p.measured) && <p className="note">{s.followersNote}</p>}
                 </Card>
                 <Card title={s.dailyReach} series={3}>
-                  <LineChart id="mk-reach-chart" points={data.reach_days || []} series={3} />
+                  <LineChart id="mk-reach-chart" points={p ? p.reach_days : usual ? data.reach_days || [] : []} series={3} />
                 </Card>
               </div>
               <div className="grid2">
@@ -725,7 +834,7 @@ export function MarketingAnalyticsView({ active, visit }: ViewProps) {
                 </Card>
               </div>
               <ReelsTable rows={data.reels || []} />
-              <AdsPart data={data} />
+              <AdsPart data={data} ads={p ? p.ads : usual ? undefined : null} days={p?.days} />
               {data.competition && (
                 <CompetitionCards c={data.competition} m={data.comparison} busy={comparing} onCompare={() => void compare()} />
               )}

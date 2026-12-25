@@ -124,8 +124,10 @@ systemctl enable --now rentcar-purge.timer rentcar-leads.timer
 # faqat o'qiladi (deploy/fleet-snapshot.py), nusxa /var/lib/rentcar-fleet/catalog.json ga yoziladi.
 if [ -f /home/orient-agent/data/orient-agent.db ] && id orient-agent >/dev/null 2>&1; then
   install -m 755 "$RELEASE/deploy/fleet-snapshot.py" "$ROOT/fleet-snapshot.py"
+  install -m 755 "$RELEASE/deploy/sales-snapshot.py" "$ROOT/sales-snapshot.py"
   install -d -m 2750 -o orient-agent -g "$APP_USER" /var/lib/rentcar-fleet
   grep -q '^ORIENT_CATALOG_FILE=' "$ROOT/.env" || echo "ORIENT_CATALOG_FILE=/var/lib/rentcar-fleet/catalog.json" >> "$ROOT/.env"
+  grep -q '^ORIENT_SALES_FILE=' "$ROOT/.env" || echo "ORIENT_SALES_FILE=/var/lib/rentcar-fleet/sales.json" >> "$ROOT/.env"
   grep -q '^ORIENT_URL=' "$ROOT/.env" || echo "ORIENT_URL=http://127.0.0.1:8300" >> "$ROOT/.env"
   systemctl enable --now rentcar-fleet.timer
 fi

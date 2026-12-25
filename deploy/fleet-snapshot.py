@@ -8,7 +8,7 @@ That system is a working one and nothing of it is changed: its database is opene
 mode a reader never blocks its writers), one SELECT is run and the connection is closed. Only the cars in work are
 taken (`archived = 0 AND status = 'active'` — the same rule as its own price list for a customer's login) and only what
 a customer may be told: make, model, colour, class, year, seats, transmission, fuel, daily price, deposit, the daily km
-limit and the least days. Never a plate, an id, an owner, where a car is or who has it.
+limit, the price of a kilometre over it and the least days. Never a plate, an id, an owner, where a car is or who has it.
 The file is written whole and then moved into place, so the panel never reads half of it. Standard library only.
 """
 
@@ -19,7 +19,7 @@ import sys
 import time
 
 FIELDS = ("make", "model", "color", "class", "year", "seats", "transmission", "fuel", "daily_rate", "deposit",
-          "km_limit_per_day", "min_days")
+          "km_limit_per_day", "extra_km_price", "min_days")
 
 
 def rows(db_path: str) -> list:

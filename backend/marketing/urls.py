@@ -17,6 +17,7 @@ urlpatterns = [
     path("app/check", views.check_app, name="app-check"),
     path("app/connect", views.connect_app, name="app-connect"),
     path("analytics", views.analytics_page, name="analytics"),
+    path("analytics/period", views.analytics_period, name="analytics-period"),
     path("analytics/refresh", views.refresh_analytics, name="analytics-refresh"),
     path("analytics/compare", views.compare_analytics, name="analytics-compare"),
     path("guide", views.guide_page, name="guide"),

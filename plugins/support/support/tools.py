@@ -43,7 +43,8 @@ SCHEMAS = [
                     "required": ["sabab"]}},
     {"name": "mashina_qidirish",
      "description": "Hozir ishlab turgan avtomobillarni kompaniyaning o'z bazasidan qidiradi: model, klass, bir kunlik narx "
-                    "va garov (so'mda), yili, o'rindiqlar, uzatma, kunlik km chegarasi. Mijoz mashina, narx, klass yoki "
+                    "va garov (so'mda), yili, o'rindiqlar, uzatma, kunlik km chegarasi va undan oshgan har km narxi "
+                    "(ortiqcha_km_narxi; bo'sh bo'lsa bazada yozilmagan: xodim aytadi). Mijoz mashina, narx, klass yoki "
                     "byudjet haqida so'rasa, javobdan OLDIN shuni chaqir: model va narxni faqat shundan ayt, hech qachon "
                     "o'ylab topma. Rang, yoqilg'i (elektr, gibrid) yoki o'rindiq soni so'ralsa, o'sha maydon bilan qidir: "
                     "ro'yxat qisqartirib beriladi, undan o'zing saralama. Hamma maydon ixtiyoriy; berilganlarining hammasi "
@@ -51,7 +52,9 @@ SCHEMAS = [
                     "bandligini u aytmaydi: buni menejer tasdiqlaydi.",
      "parameters": {"type": "object", "properties": {
          "klass": {"type": "string", "enum": ["Ekonom", "Komfort", "Biznes", "Premium"], "description": "Mijoz aytgan daraja"},
-         "nom": {"type": "string", "description": "Marka yoki model nomi yoki uning bir qismi: «Malibu», «BMW», «Gentra»"},
+         "nom": {"type": "string", "description": "Marka yoki model nomi, mijoz yozganidek TO'LIQ: «AMG GTS», «Malibu 2», "
+                                                 "«BMW X7», «Li 9 Ultra» (qisqartirma: «AMG GTS» o'rniga «AMG» dema). "
+                                                 "Xato yozilgan yoki kirillcha bo'lsa ham o'zgartirmay ber"},
          "narx_dan": {"type": "number", "description": "Bir kunlik narxning quyi chegarasi, so'mda (masalan 500000)"},
          "narx_gacha": {"type": "number", "description": "Bir kunlik narxning yuqori chegarasi, so'mda (masalan 1500000). "
                                                         "Mijoz bitta summa aytsa («3 mln so'mga», «500 mingga nima bor»), "

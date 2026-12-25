@@ -42,6 +42,10 @@ SHOWN = 8                              # models one search gives the seller
 NEAR = 3                               # the nearest by price, when nothing fits
 CLASSES = ("Ekonom", "Komfort", "Biznes", "Premium")
 SOURCES = {"ig": "Instagram", "tga": "Telegram"}
+# The source («Manba») of a request whose conversation began from an ad (Meta's referral on the contact), as the
+# owner asked (2026-12-26): tags, so every request of the ads is found by #target. The centre takes any text there
+# (40 characters); its own lead-form requests come as «Target» and are read as #target #lead (marketing/sales.py).
+AD_SOURCE = "#target #instagram"
 NOTE_MAX = 3900                        # a request's note there takes 4000
 
 _lock = threading.Lock()
@@ -135,6 +139,10 @@ ALIASES = {"mers": "mercedes", "mersedes": "mercedes", "merc": "mercedes", "meri
            "bid": "byd", "biyd": "byd", "hongchi": "hongqi", "xongchi": "hongqi", "elektro": "", "elektr": "",
            "mashina": "", "moshina": "", "avto": "", "avtomobil": "", "kerak": "", "bormi": "", "bor": "", "narxi": "",
            "qancha": "", "ijara": "", "ijaraga": ""}
+# a model as people say it → as the fleet's card has it (both in plain letters, see _plain)
+PHRASES = {"amg gts": "mercedes gts", "amg gt s": "mercedes gts", "gt s": "gts", "gt 43": "gt43", "amg 43": "amg gt",
+           "li auto": "lihiang", "li avto": "lihiang", "g klass": "g700", "g class": "g700", "g vagen": "g700",
+           "land kruzer": "land cruiser", "lend kruzer": "land cruiser", "s klass 500": "s500"}
 CLASS_WORDS = {"ekon": "Ekonom", "arzo": "Ekonom", "oddi": "Ekonom", "komf": "Komfort", "comf": "Komfort",
                "bizn": "Biznes", "busi": "Biznes", "prem": "Premium", "lyuk": "Premium",
                "luks": "Premium", "lux": "Premium", "vip": "Premium", "elit": "Premium"}
@@ -180,7 +188,8 @@ def _models(cars: List[Mapping[str, Any]]) -> List[Dict[str, Any]]:
         m = out.setdefault(key, {"nom": name, "klass": c.get("class") or "", "kunlik_narx": int(rate),
                                  "garov": None, "ranglar": [], "yil": "", "orindiq": None,
                                  "uzatma": c.get("transmission") or "", "yoqilgi": c.get("fuel") or "",
-                                 "kunlik_km": c.get("km_limit"), "eng_kam_kun": c.get("min_days")})
+                                 "kunlik_km": c.get("km_limit"), "ortiqcha_km_narxi": None,
+                                 "eng_kam_kun": c.get("min_days")})
         if m["nom"].isupper() and not name.isupper():           # the spelling a person typed with care is the one shown
             m["nom"] = name
         m["klass"] = m["klass"] or c.get("class") or ""
@@ -193,6 +202,9 @@ def _models(cars: List[Mapping[str, Any]]) -> List[Dict[str, Any]]:
         seats = c.get("seats")
         if isinstance(seats, int) and 2 <= seats <= 9:                     # «55» on a card is a slip of the hand
             m["orindiq"] = max(seats, m["orindiq"] or 0)
+        over = c.get("extra_km_price")                     # a kilometre over the daily limit, as the car's card has it
+        if isinstance(over, (int, float)) and over > 0:
+            m["ortiqcha_km_narxi"] = int(over) if m["ortiqcha_km_narxi"] is None else min(m["ortiqcha_km_narxi"], int(over))
         years = [y for y in (c.get("year_from"), c.get("year_to"), c.get("year")) if isinstance(y, int)]
         if years:
             was = [int(y) for y in re.findall(r"\d{4}", m["yil"])]
@@ -283,7 +295,10 @@ def _wanted(text: Any) -> List[str]:
     """The words of a name looked for: plain, without the words of a question («bormi», «narxi»), a nickname as the
     fleet writes it."""
     out = []
-    plain = re.sub(r"\b([a-z]) (\d{1,4})\b", r"\1\2", _plain(text))        # «e 200», «s 500», «x 7»: one word
+    plain = f" {_plain(text)} "
+    for said, meant in PHRASES.items():                  # a name people say in other words than the fleet writes it
+        plain = plain.replace(f" {said} ", f" {meant} ")
+    plain = re.sub(r"\b([a-z]) (\d{1,4})\b", r"\1\2", plain.strip())        # «e 200», «s 500», «x 7»: one word
     for w in plain.split():
         w = ALIASES.get(w, w)
         if w and (len(w) > 1 or w.isdigit()) and w not in out:
@@ -366,6 +381,12 @@ def search(args: Mapping[str, Any]) -> Dict[str, Any]:
     if named:                                            # the car is there, only in another class or at another price
         near = sorted(named, key=lambda m: m["kunlik_narx"])[:NEAR]
         why = "Bunday mashina bor, lekin aytilgan klass yoki narxda emas: haqiqiy klassi va narxi «yaqinlari» da, shuni ayt."
+    elif len(words) > 1 and any(_has(w, plain[id(m)]) for m in cars for w in words):
+        # not all the words are in one name («amg gts»): the cars with the most of them, for the customer to choose
+        most = max(sum(_has(w, plain[id(m)]) for w in words) for m in cars)
+        near = sorted((m for m in cars if sum(_has(w, plain[id(m)]) for w in words) == most), key=lambda m: m["kunlik_narx"])[:NEAR]
+        why = ("Aynan shunday nomli mashina yo'q. Nomi eng yaqinlari «yaqinlari» da: qaysi biri kerakligini mijozdan "
+               "so'ra, o'zing tanlab javob berma.")
     elif words or series:                                # no such car at all: the same class or price, without the name
         near = sorted((m for m in cars if fits(m, named=False)), key=lambda m: m["kunlik_narx"])[:NEAR] if (klass or low or high) else []
         why = ("Bunday nomli mashina bizda yo'q: «yo'q» de, o'ylab topma."
@@ -390,6 +411,13 @@ def _note(card: Mapping[str, Any], username: str, channel: str) -> str:
     return (f"{body}\n\nXulosa: {card.get('xulosa') or '-'}\n(AI sotuvchi suhbatidan)")[:NOTE_MAX]
 
 
+def _source(contact: Any, channel: str) -> str:
+    """Where the request is from, as «Murojaatlar» names it: «#target #instagram» when the customer's conversation
+    began from an ad, else the channel. Marketing's ROMI counts the rental of a request with #target in its source and
+    leaves one of an «Instagram» request (the customer wrote by themselves) out (marketing/sales.py)."""
+    return AD_SOURCE if str(getattr(contact, "source_ad_id", "") or "") else SOURCES.get(channel, "Suhbat")
+
+
 def push(contact: Any, card: Mapping[str, Any], kept: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
     """The customer's request in the operations centre's «Murojaatlar»: made once, when the name and the phone are
     known; its note follows the card afterwards, but only while it still reads as it was written from here (someone
@@ -405,7 +433,7 @@ def push(contact: Any, card: Mapping[str, Any], kept: Mapping[str, Any]) -> Opti
     try:
         if not kept.get("id"):
             made = _call("POST", "/api/leads", {"name": str(card["ism"])[:120], "phone": str(card["telefon"]).split(",")[0].strip(),
-                                                "source": SOURCES.get(channel, "Suhbat"), "note": note,
+                                                "source": _source(contact, channel), "note": note,
                                                 **({"car_class": klass} if klass else {})})
             logger.info("Murojaat operatsion markazga yozildi: #%s", made.get("id"))
             return {"id": made.get("id"), "note": note}

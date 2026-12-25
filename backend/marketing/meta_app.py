@@ -28,7 +28,7 @@ APP_ID, APP_SECRET, VERIFY_TOKEN = APP_VARS
 ID = re.compile(r"\d{5,25}")
 SECRET = re.compile(r"[A-Za-z0-9]{16,128}")
 VERIFY = re.compile(r"[A-Za-z0-9_\-.~]{8,128}")
-WEBHOOK_FIELDS = "messages,messaging_referral,comments"  # Direct messages, a click on an ad or ig.me link, comments
+WEBHOOK_FIELDS = "messages,messaging_referral"  # Direct messages, a click on an ad or ig.me link; comments are not taken
 DM_FIELDS = "messages,messaging_referral"
 
 logger = logging.getLogger(__name__)
@@ -97,11 +97,6 @@ def _subscribe_brand(env: Mapping[str, str], key: str, b: Mapping[str, str]) -> 
         if kind == "instagram":
             ig = str(b.get("ig_user_id") or "") or "me"
             graph.call("POST", f"{ig}/subscribed_apps", token, env, subscribed_fields="messages")
-            try:                                     # comments too, if the token may (Direct stays subscribed if not)
-                graph.call("POST", f"{ig}/subscribed_apps", token, env, subscribed_fields="messages,comments")
-                out["comments"] = True
-            except MetaError as exc:
-                out.update(comments=False, comments_error=str(exc))
         else:
             page_id = str(b.get("page_id") or "")
             if not page_id:

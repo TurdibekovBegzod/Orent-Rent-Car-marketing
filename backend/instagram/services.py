@@ -128,41 +128,27 @@ def _handle_messaging(event: WebhookEvent, account_id: str, item: dict) -> int:
     return int(created)
 
 
-def _handle_comment(event: WebhookEvent, account_id: str, value: dict, at: datetime) -> int:
-    """entry[].changes[] dagi bitta izoh (field "comments"): mijozning post ostidagi izohi yoki biznesning unga ochiq
-    javobi — o'sha mijozning suhbatiga, Direct xabarlari qatoriga (kind comment / comment_reply). Izoh Direct'ning
-    24 soatlik oynasini ochmaydi va sotuvchi unga Direct'da javob bermaydi."""
-    cid = str(value.get("id") or "")
-    if not cid:
-        return 0
-    who = value.get("from") if isinstance(value.get("from"), dict) else {}
-    from_id, username = _id(who), str(who.get("username") or "")[:64]
-    parent = str(value.get("parent_id") or "")
-    ours = bool(from_id) and from_id == account_id
-    if ours:                                         # biznes javobi: kimning izohiga yozilgan bo'lsa, o'shaning suhbati
-        asked = Message.objects.filter(mid=f"c:{parent}").select_related("contact").first() if parent else None
-        if asked is None:
-            return 0
-        contact = asked.contact
-    else:
-        if not from_id:
-            return 0
-        contact = (Contact.objects.filter(igsid=from_id).first()
-                   or (Contact.objects.filter(username__iexact=username).first() if username else None)
-                   or Contact.objects.create(igsid=from_id))
-        if username and not contact.username:
-            contact.username = username
-            contact.save(update_fields=["username"])
-    _, created = Message.objects.get_or_create(mid=f"c:{cid}"[:512], defaults={
-        "contact": contact, "account_id": account_id[:64],
-        "direction": Message.Direction.OUTBOUND if ours else Message.Direction.INBOUND,
-        "kind": "comment_reply" if ours else "comment", "text": str(value.get("text") or ""),
-        "reply_to_mid": f"c:{parent}"[:512] if parent else "", "sent_at": at, "event": event,
-        "raw": {"comment": value},
-    })
-    if created:
-        _touch_contact(contact, at, inbound=False)
-    return int(created)
+def without_comments(payload: dict) -> dict | None:
+    """What Meta sent without the comments under posts (field "comments"): they are neither kept nor shown (the owner,
+    2026-12-26). A request with no comment in it comes back as it is; None when comments were all there was."""
+    entries, removed = [], False
+    for entry in payload.get("entry") or []:
+        if not isinstance(entry, dict):
+            entries.append(entry)
+            continue
+        changes = [c for c in entry.get("changes") or [] if not (isinstance(c, dict) and c.get("field") == "comments")]
+        if len(changes) == len(entry.get("changes") or []):
+            entries.append(entry)
+            continue
+        removed = True
+        kept = {k: v for k, v in entry.items() if k != "changes"}
+        if changes:
+            kept["changes"] = changes
+        if changes or kept.get("messaging") or kept.get("standby"):
+            entries.append(kept)
+    if not removed:
+        return payload
+    return {**payload, "entry": entries} if entries else None
 
 
 def _lead_later(value: dict, page_id: str) -> None:
@@ -191,9 +177,7 @@ def process_event(event: WebhookEvent) -> bool:
                 for change in entry.get("changes") or []:
                     if not isinstance(change, dict) or not isinstance(change.get("value"), dict):
                         continue
-                    if change.get("field") == "comments":
-                        created += _handle_comment(event, account_id, change["value"], _parse_time(entry.get("time")))
-                    elif change.get("field") == "leadgen":    # a lead form filled: read from Meta in the background
+                    if change.get("field") == "leadgen":    # a lead form filled: read from Meta in the background
                         _lead_later(change["value"], account_id)
     except Exception as exc:  # noqa: BLE001 — hodisani "xato" deb belgilab, Meta'ga baribir 200 qaytaramiz
         logger.exception("Webhook hodisasi #%s qayta ishlanmadi", event.pk)

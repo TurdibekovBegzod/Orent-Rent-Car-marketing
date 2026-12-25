@@ -185,6 +185,8 @@ def words(c: Contact, card: Mapping[str, Any], new: List[str]) -> str:
             ("Qulay vaqt", card["qulay_vaqt"]), ("Shoshilinch sababi", card["shoshilinch_sababi"]),
             ("Nega odam kerak", card["odam_kerak_sababi"])]
     body = "\n".join(f"{k}: {v}" for k, v in rows if v)
+    if str(getattr(c, "source_ad_id", "") or ""):          # the conversation began from an ad: the same tags as there
+        body = f"{orient.AD_SOURCE}\n{body}"
     public = str(getattr(settings, "PUBLIC_URL", "") or "").rstrip("/")
     title = "ℹ️ Ijara murojaati emas" if card.get("lid_emas") and new[0] == "odam_kerak" else TITLES[new[0]]
     return (f"{title}\n\n{body}\n\nXulosa: {card['xulosa'] or '-'}\n\n"

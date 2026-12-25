@@ -169,6 +169,12 @@ ORIENT_LOGIN = env("ORIENT_LOGIN", "")
 ORIENT_PASSWORD = env("ORIENT_PASSWORD", "")
 # Ishlab turgan avtomobillar ro'yxatining nusxasi (deploy/fleet-snapshot.py har daqiqada o'sha tizim bazasidan faqat o'qib yozadi)
 ORIENT_CATALOG_FILE = env("ORIENT_CATALOG_FILE", "")
+ORIENT_SALES_FILE = env("ORIENT_SALES_FILE", "")        # the rentals' snapshot (deploy/sales-snapshot.py): ROMI
+# Lead forms' entries written before this day (YYYY-MM-DD) are not taken from Meta: the owner had the earlier ones
+# deleted (2026-12-26), and Meta would give them again for 90 days.
+LEADS_SINCE = env("LEADS_SINCE", "")
+ROMI_SINCE = env("ROMI_SINCE", "2026-12-26")            # the first day the ads' sales are counted from (the owner)
+USD_RATE = env("USD_RATE", "")                          # so'm for a dollar, if the Central Bank's is not to be used
 
 # --- Meta / Instagram ---
 # Meta'ning hamma kalit va ID'lari (App ID, App Secret, Verify token, brendlar, ularning ID'lari va tokenlari) .env da

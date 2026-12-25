@@ -105,6 +105,45 @@ def competitors(body: Mapping[str, Any]) -> Dict[str, Any]:
             "brand": str(chosen.get("name") or "")}
 
 
+def funnel(body: Mapping[str, Any]) -> Dict[str, Any]:
+    """What the ads brought between two days, for Hermes' analyst (its sales_funnel tool): the #target funnel — the
+    requests written, where each stands, the rentals sold and called off — their revenue, ROMI and what is left once
+    the ad spend is taken off (sales.py), with the ad account's own totals of those days. {"since", "until"}
+    YYYY-MM-DD, or {"days"} (the last N days up to today; 30 when nothing is given). Numbers only: no customer."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from . import analytics
+    from .views import settings_env
+
+    today = timezone.localdate()
+    try:
+        if body.get("since") or body.get("until"):
+            since, until = analytics.span_of(str(body.get("since") or ""), str(body.get("until") or today.isoformat()))
+        else:
+            days = max(1, min(int(body.get("days") or 30), analytics.MAX_SPAN))
+            since, until = today - timedelta(days=days - 1), today
+    except (analytics.SpanError, TypeError, ValueError) as exc:
+        return {"found": False, "error": f"bad days: {exc}"}
+    got = analytics.period(settings_env(), str(body.get("brand") or "")[:120], since, until)
+    sales, ads = got.get("sales"), got.get("ads") or {}
+    if sales is None:
+        return {"found": False, "error": "no rentals' snapshot or no ad account on the panel", "errors": got.get("errors")}
+    way = sales["ways"]["target"]
+    return {"found": True, "brand": got.get("brand"), "since": got["since"], "until": got["until"], "days": got["days"],
+            "counted_from": sales.get("since"), "currency": sales.get("currency"), "usd_rate": sales.get("usd_rate"),
+            "rate_source": sales.get("rate_source"),
+            "ad_spend_counted": sales.get("spend"), "people_from_ads_counted": sales.get("people"),
+            "ad_account_whole_span": {k: (ads.get("totals") or {}).get(k) for k in
+                                      ("spend", "people", "leads", "conversations", "clicks", "reach", "active")},
+            "funnel": sales.get("funnel"),
+            "sales": {k: way.get(k) for k in ("sales", "revenue", "revenue_money", "romi_pct", "net", "cost_per_sale",
+                                             "avg_check", "share_pct")},
+            "by_tag": way.get("channels"), "previous": way.get("previous"),
+            "rentals_in_span": sales.get("all"), "rentals_without_target": sales.get("unmarked")}
+
+
 def answer(body: Mapping[str, Any]) -> Dict[str, Any]:
     """What Hermes answered someone, kept in their conversation. {"kept"}: false for someone who never wrote to the bot
     in a private chat, or an answer without words."""

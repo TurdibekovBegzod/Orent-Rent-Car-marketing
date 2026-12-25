@@ -289,6 +289,24 @@ def analytics_page(request: HttpRequest) -> JsonResponse:
 
 
 @never_cache
+@require_GET
+@staff_only
+def analytics_period(request: HttpRequest) -> JsonResponse:
+    """Marketing → Analytics, the days chosen at the top: the brand between `since` and `until` (YYYY-MM-DD, both
+    counted) and the same number of days before them, read from Meta now."""
+    try:
+        since, until = analytics.span_of(request.GET.get("since") or "", request.GET.get("until") or "")
+    except analytics.SpanError as exc:
+        uz, en = {
+            "order": ("Boshlanish sanasi tugash sanasidan keyin bo'lmasin.", "The first day must not be after the last."),
+            "future": ("Kelajakdagi kunlar tanlanmaydi.", "Days that have not come cannot be chosen."),
+            "long": (f"Oraliq {analytics.MAX_SPAN} kundan oshmasin.", f"At most {analytics.MAX_SPAN} days at a time."),
+        }.get(str(exc), ("Sanalar noto'g'ri.", "The dates are not right."))
+        return _refuse(request, 400, f"span.{exc}", uz, en)
+    return JsonResponse(analytics.period(settings_env(), str(request.GET.get("brand") or "")[:120], since, until))
+
+
+@never_cache
 @require_POST
 @staff_only
 def refresh_analytics(request: HttpRequest) -> JsonResponse:
@@ -436,6 +454,13 @@ def hermes_bot(request: HttpRequest) -> JsonResponse:
 def hermes_competitors(request: HttpRequest) -> JsonResponse:
     """The competitors listed on the brand, for Hermes' analyst (usernames only)."""
     return _from_hermes(request, hermes.competitors)
+
+
+@csrf_exempt
+@require_POST
+def hermes_funnel(request: HttpRequest) -> JsonResponse:
+    """What the ads brought between two days (the #target funnel, sales, ROMI), for Hermes' analyst. Numbers only."""
+    return _from_hermes(request, hermes.funnel)
 
 
 @csrf_exempt

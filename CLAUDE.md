@@ -86,6 +86,20 @@ SSH with its own deploy key (GitHub → Settings → Deploy keys).
   shown interest, and its facts are `data/client/support.md` (only what a customer may be told), not `profile.md`.
 - `locales/uz.yaml` — Uzbek wording of Hermes' chat-facing system messages (`display.language: uz` on every profile;
   `apply-env.sh` copies it into each profile home). Never translate agent-facing keys (`gateway.kanban.wake.*`).
+- **Owner's decisions (2026-12-26).** Comments under posts are neither kept nor shown: the webhook drops them before
+  anything is written and the app is not subscribed to them (`instagram/services.without_comments`). Marketing →
+  Analytics has the days chosen at the top (`analytics.period`, `/api/marketing/analytics/period`: any span up to 366
+  days, always against the same number of days before; a campaign is "on" only while an ad of it is really shown).
+  **What the ads brought in money** (`marketing/sales.py`): the operations centre's rentals, read-only, through
+  `deploy/sales-snapshot.py` (the same timer as the fleet's; a rental's day, sum, state, channel and its request's
+  kind — never a name or a phone) → `ORIENT_SALES_FILE`. Only what is known to be the ads' is counted, found by
+  #target: `#target #instagram` (a Direct conversation that began from an ad — the seller writes such a request to
+  «Murojaatlar» with that source, `instagram/orient.AD_SOURCE`), `#target #lead` (a lead form; the centre writes those
+  itself as «Target»), `#target` (the seller marked the rental's channel «Target»). «Instagram» alone is not counted.
+  The count starts on `ROMI_SINCE` (2026-12-26; before it everything is zero by the owner's word) and lead forms'
+  entries older than `LEADS_SINCE` are not taken from Meta (the 130 earlier leads were deleted on the owner's request).
+  It is **not shown on the panel**: the analitik answers it (tool `sales_funnel` → `/api/hermes/funnel`, skill
+  `sales-funnel`), and Marketolog asks the analitik.
 - The analitik's sections are skills in `skills/analitik/<section>/`; a new section = a new skill + a row in its SOUL's
   "Your sections" table + a line in Marketolog's "the analitik's sections" list. It reads the ad account only through
   `ads_report` (toolset `ads_read`); pausing and boosts stay with the targetolog.

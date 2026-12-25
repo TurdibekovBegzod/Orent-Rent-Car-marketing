@@ -108,10 +108,22 @@ def _when(text: Any) -> datetime:
 
 # ------------------------------------------------------------------ kept
 
+def _floor() -> Optional[datetime]:
+    """The first moment a lead is taken from (settings.LEADS_SINCE, the site's time zone). None: every lead."""
+    try:
+        day = datetime.strptime(str(getattr(settings, "LEADS_SINCE", "") or ""), "%Y-%m-%d")
+    except ValueError:
+        return None
+    return timezone.make_aware(day)
+
+
 def keep(env: Mapping[str, str], key: str, b: Mapping[str, str], token: str, lead: Mapping[str, Any]) -> Optional[Lead]:
-    """One lead as Meta gave it, kept once (None: already kept, or not a lead)."""
+    """One lead as Meta gave it, kept once (None: already kept, not a lead, or written before LEADS_SINCE)."""
     lid = str(lead.get("id") or "")
     if not lid or Lead.objects.filter(leadgen_id=lid).exists():
+        return None
+    floor = _floor()
+    if floor and _when(lead.get("created_time")) < floor:
         return None
     form_id = str(lead.get("form_id") or "")
     form = _form(env, token, form_id)
@@ -182,8 +194,9 @@ def sync() -> int:
                 if not fid:
                     continue
                 last = Lead.objects.filter(form_id=fid).order_by("-created_at").values_list("created_at", flat=True).first()
-                since = {"filtering": [{"field": "time_created", "operator": "GREATER_THAN",
-                                        "value": int(last.timestamp()) - 60}]} if last else {}
+                floor = _floor()
+                start = max([int(t.timestamp()) - 60 for t in (last, floor) if t], default=0)
+                since = {"filtering": [{"field": "time_created", "operator": "GREATER_THAN", "value": start}]} if start else {}
                 for lead in _all(env, token, f"{fid}/leads", fields=FIELDS, **since):
                     new += keep(env, key, b, token, lead) is not None
         except MetaError as exc:
