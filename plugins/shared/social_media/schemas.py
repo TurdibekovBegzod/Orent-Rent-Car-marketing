@@ -157,10 +157,12 @@ INSTAGRAM_DISCOVERY = {
         "type": "object",
         "properties": {
             "usernames": {"type": "array", "items": {"type": "string"},
-                          "description": "Instagram usernames (without @) or profile links, up to 10"},
+                          "description": "Instagram usernames (without @) or profile links, up to 10 at a time. "
+                                         "Leave it out to read the competitors the owner listed on the client's "
+                                         "panel (`competitor_list`; the rest in `not_read_yet`)"},
             "posts": {"type": "integer", "description": "Latest posts per account (0-50, default 12)"},
         },
-        "required": ["usernames"],
+        "required": [],
     },
 }
 

@@ -106,6 +106,12 @@ SSH with its own deploy key (GitHub → Settings → Deploy keys).
   messages, **sees a video** a customer sends — a Reels, a post, a story, a clip: four frames and its speech
   (`support/hermes.watch`, ffmpeg in the support image) — and keeps talking after the lead is written, its note in
   «Murojaatlar» following the card.
+  The brand's competitors on the panel (up to 15; the owner's list: three of Uzbekistan first, then the world's ten)
+  are what the analitik reads — `instagram_discovery()` with no usernames (`/api/hermes/competitors`); its
+  competitor analysis names the videos that fly (3× the account's own median) and why, and advises from our own
+  account's state. `ads_report` has `breakdown: "hour"` (when the ads bring people); the content plan carries the
+  holidays and seasons of Uzbekistan, an offer proposed for each occasion (never promised before the owner's yes)
+  and the hours an advertised item's ad runs.
 - The analitik's sections are skills in `skills/analitik/<section>/`; a new section = a new skill + a row in its SOUL's
   "Your sections" table + a line in Marketolog's "the analitik's sections" list. It reads the ad account only through
   `ads_report` (toolset `ads_read`); pausing and boosts stay with the targetolog.

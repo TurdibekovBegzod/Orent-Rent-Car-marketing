@@ -28,6 +28,11 @@ Plan the calls; never loop.
 | Which creatives worked | one call at `level: "ad"` over the whole period, `include_paused: true`, `limit: 30` |
 | Which audience / placement | one call with `breakdown: "age_gender"` or `"placement"` (or `"region"`) over the whole period |
 | A short trend | `days: 30` (it compares with the 30 days before) |
+| When to run an ad, until what hour | one call with `breakdown: "hour"`, `days: 90` (`include_paused: true`) — `breakdown.hours` |
+
+### The hours — when the ads bring people
+
+`breakdown.hours` (the ad account's time zone): `busiest_hours` hold `busiest_share_pct` of the people the ads brought (leads and Direct conversations), `first_to_last_busy` is the span from the first to the last of them, `dead_hours` spent with nobody coming or at over twice the usual cost. Say it as it is: "odamlarning 62% i 11:00–23:00 orasida yozgan; 02:00–07:00 da pul ketgan, hech kim yozmagan". Fewer than 30 people → say the hours cannot be chosen yet, never guess them. You name the hours; whether to schedule the ad by them (it needs a lifetime budget) is the targetolog's. Save the hours in the `ads_history` note under **"Reklama soatlari <sana>"** — the content plan reads them from there.
 `ads_report` covers up to 90 days per call; for older months use `since/until`. `connected: false` → first line "Meta reklama kabineti ulanmagan" and what it gives; then work from the targetolog's `ads_log` note and what the client sent (an Ads Manager export → `document_read`).
 
 ## Reading it

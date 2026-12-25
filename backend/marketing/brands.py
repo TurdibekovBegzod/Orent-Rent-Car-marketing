@@ -27,7 +27,7 @@ ID = re.compile(r"\d{5,25}")
 AD_ACCOUNT = re.compile(r"(act_)?\d{5,25}")
 USERNAME = re.compile(r"[A-Za-z0-9._]{1,30}")
 TOKEN_VALUE = re.compile(r"[A-Za-z0-9_\-|.]{20,1000}")
-MAX_COMPETITORS = 10
+MAX_COMPETITORS = 15            # the owner (2026-12-26): the world's ten and three of Uzbekistan beside the rest
 
 
 class BrandError(Exception):
@@ -141,8 +141,8 @@ def _typed(env: Mapping[str, str], body: Mapping[str, Any], lang: str,
                               "An Instagram account ID or an ad account ID is needed."), "brands.need_account")
     rivals = listed(body.get("competitors"))
     if len(rivals) > MAX_COMPETITORS or any(not USERNAME.fullmatch(r) for r in rivals):
-        raise BrandError(_say(lang, "Raqobatchilar: 10 tagacha to'g'ri Instagram username.",
-                              "Competitors: up to 10 valid Instagram usernames."), "brands.competitors")
+        raise BrandError(_say(lang, f"Raqobatchilar: {MAX_COMPETITORS} tagacha to'g'ri Instagram username.",
+                              f"Competitors: up to {MAX_COMPETITORS} valid Instagram usernames."), "brands.competitors")
     saved["competitors"] = rivals
     saved["seller_ai"] = body.get("seller_ai") is not False
     choice = body.get("token") if isinstance(body.get("token"), Mapping) else {}

@@ -44,7 +44,7 @@ READ_EVERY = timedelta(hours=1)
 READING_FOR = timedelta(minutes=10)      # a read started this long ago and not done: another may start
 REFRESH_GAP = timedelta(minutes=1)       # the page's refresh button reads again only this long after the last read
 MAX_MEDIA = 1000                         # the account's posts read, newest first: every reel among them is measured
-MAX_RIVALS = 10
+MAX_RIVALS = 15
 REEL_METRICS = "views,reach,likes,comments,saved,shares,ig_reels_avg_watch_time"
 LEADS = ("lead", "onsite_conversion.lead_grouped")
 LINK_CLICKS = "link_click"                # Meta's own `clicks` also counts likes, profile taps and "more"

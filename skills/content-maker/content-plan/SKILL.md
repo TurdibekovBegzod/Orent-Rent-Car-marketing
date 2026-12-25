@@ -57,6 +57,62 @@ The plan is for **this client**. Profile source:
 
 A plan sells what the business needs to sell now. Take the offers, services or items to push from the task, the client profile or a Kanban handoff (the reason decides the format — a less-asked offer a useful Reels or carousel, something new a "yangi" post, a best seller proof and reviews), and nothing the client said not to advertise. Not stated and it matters — ask (Kanban: write the question and `kanban_block`) which ones to push this week.
 
+## 1c. The calendar — holidays and seasons (always checked for the plan's dates)
+
+A plan is built on its dates: before choosing topics, lay the period over this calendar and mark **every occasion that falls in it or within 14 days after its end** (a holiday is sold before it, not on it). An occasion in the period that the plan passes over is a mistake of the plan.
+
+**Fixed dates in Uzbekistan** (✦ a day off):
+
+| Date | Occasion | Who it speaks to / what is rented for |
+|---|---|---|
+| 1 January ✦ | Yangi yil | from 10 December: family visits, corporate evenings, guests from the regions, a gift ride, trips to the mountains; 1-10 January: the holidays themselves |
+| 14 January | Vatan himoyachilari kuni | men — a gift from wives, sisters, colleagues |
+| 14 February | Sevishganlar kuni | couples: an evening in a special car |
+| 8 March ✦ | Xalqaro xotin-qizlar kuni | **women** — as the ones who rent (a bonus for them) and as the ones given a surprise (husbands, sons, colleagues) |
+| 21 March ✦ | Navro'z | family trips to the regions and to relatives, sayil, guests arriving |
+| 9 May ✦ | Xotira va qadrlash kuni | quiet tone: visiting elders; no "aksiya" shouting |
+| 25 May / June | So'nggi qo'ng'iroq, bitiruv kechalari | graduates and their parents: a car for the evening and the photos |
+| 1 June | Bolalarni himoya qilish kuni | family outings |
+| 1 September ✦ | Mustaqillik kuni | a long weekend: trips, guests |
+| 1 October ✦ | O'qituvchi va murabbiylar kuni | a gift, a day off |
+| 8 December ✦ | Konstitutsiya kuni | a long weekend before the New Year rush |
+
+**Moving dates — never from memory:** Ramazon (its first day), Ramazon hayiti and Qurbon hayiti move about 11 days earlier every year. When the period may hold them, find the year's dates with `web_search` (two sources) and write them with their source; not found — name the occasion as "sanasi aniqlanmadi" and ask. In Ramazon: an evening rhythm (iftor, visits after dark), a calm tone, almost no weddings; right after the hayit — visits to relatives and the wedding season opening.
+
+**Seasons of this business:**
+
+| When | Season | What it sells |
+|---|---|---|
+| December-February | winter, snow, the mountains (Amirsoy, Beldersoy, Chimyon) | SUVs and 4x4, a car while one's own is in repair, New Year |
+| March-May | spring, tourists, the first wedding season | premium cars for weddings and photo shoots, trips to Samarqand and Buxoro, guests from abroad |
+| June-August | summer, holidays, heat | long rentals for travel, comfort and business cars with good air conditioning, Chorvoq and Zomin, returning relatives from abroad |
+| August-October | the main wedding season, the second tourist season | wedding cars and corteges, premium cars, airport pick-ups |
+| November | a quiet month | long-rental prices, the cars that stand idle, getting ready for New Year |
+
+**What to do with an occasion:**
+
+1. **Lead time.** New Year: content from 10 December, the offer's last day named. The others: the first post 10-14 days before, the main one 3-5 days before, the last on the eve; on the day itself — a greeting, not a sale. After the day the occasion's posts stop.
+2. **A share, not the whole plan.** One occasion takes 2-4 items of a month's plan; the rest stays the business's usual work. Two occasions close together (8 March and Navro'z) each get their own items, never one mixed post.
+3. **The car fits the occasion and what stands idle.** Which car leads comes from the profile, and from the analitik's `idle_cars` note when there is one (`content_find kind: note, note_kind: idle_cars`): a car that has stood long and fits the occasion is the first to show. No note and the choice matters — say the analitik's `idle-cars` reading is needed.
+4. **Every occasion gets an offer proposed — proposed, never promised.** For each occasion in the plan give the owner **2-3 offer ideas to choose from**, as kinds of offer without inventing its size:
+   - 8 March: for women who rent — a bonus (flowers in the car, a free day's extra hour, delivery to the door, a discount whose size the owner names); for those who give — "a surprise ride" ready with a ribbon and flowers.
+   - New Year: a rental through the holidays at one price, a gift in the car, a corporate package.
+   - Navro'z and the hayits: a family trip package (several days, more kilometres), a guest pick-up from the airport.
+   - Weddings and graduations: an evening package, a photographer's hour, a cortege of the same colour.
+   - A season: winter — an SUV with what the snow needs; summer — a long rental for travel.
+   They go in the answer as their own block **"Mavsumiy takliflar — tasdiqlang"** (occasion, the ideas, what the owner must decide: which one, its size, its dates), and in the plan's item as `[TAKLIF: mijozdan so'rash — <which occasion, which idea>]`. Until the owner confirms one, no hook, caption or CTA states it — the item is planned as the occasion's post without the offer. The rule "Nothing invented" stands: you propose the idea; the owner gives the number and the yes.
+5. **Its own words.** An occasion's post names the occasion and the person it is for in the first second ("8-mart — onangizni o'zingiz olib boring"), not a generic greeting with a logo.
+
+## 1d. When the ad runs — the hours (for every item that is to be advertised)
+
+A plan item that is to be promoted carries **when to switch the ad on and until what hour**, from our own ad account's history — never from a general rule:
+
+1. Read the analitik's `ads_history` note (`content_find kind: note, note_kind: ads_history`), its section **"Reklama soatlari"**: the hours in which the ads brought most people, the span from the first to the last of them, the hours that only spend.
+2. In the plan's notes and in the item (its `notes`): **"Reklama: <kun> <soat> da yoqiladi, <soat> gacha ishlaydi"** — the ad starts an hour before the busy span opens and runs to its end; the dead hours are named as the hours to keep it off. For an occasion: the ad starts on the lead-time day of § 1c and stops on the eve at the end of the busy span.
+3. The post's own hour (`Soat`) is a different thing — when our followers are online (the `account_audit` note); never mix the two.
+4. No such section in the note, or it says the people were too few: write **"Reklama soatlari: ma'lumot yetarli emas — analitikdan so'rash kerak (ads-history, soat kesimi)"** and plan no hours. Never fill them from habit ("kechqurun 19:00").
+5. You name the hours; switching the ad on, its budget and whether Meta can keep to a schedule are the targetolog's and Marketolog's.
+
 ## 2. Study the account — continue its work
 
 The plan should continue what the client is doing now.

@@ -64,8 +64,12 @@ ADS_REPORT = {
             "until": {"type": "string", "description": "End date YYYY-MM-DD (default today)"},
             "include_today": {"type": "boolean", "description": "Count today's partial day (default false)"},
             "compare": {"type": "boolean", "description": "Compare with the previous period (default true)"},
-            "breakdown": {"type": "string", "enum": ["age_gender", "placement", "region", "country"],
-                          "description": "Split the period's totals by segment (top 15 by spend); each "
+            "breakdown": {"type": "string", "enum": ["age_gender", "placement", "region", "country", "hour"],
+                          "description": "`hour`: the 24 hours of the day (the ad account's time zone) with the "
+                                         "people the ads brought in each — `hours` names the busiest hours, the "
+                                         "span from the first to the last of them and the hours that spend with "
+                                         "nobody coming: when to run an ad and until what hour (use days 30-90). "
+                                         "The others split the period's totals by segment (top 15 by spend); each "
                                          "segment also gets its leads and Direct conversations with their cost, "
                                          "and `cheapest` names the segments where one cost least (the audience "
                                          "for the next ad: age_gender with days 90)"},

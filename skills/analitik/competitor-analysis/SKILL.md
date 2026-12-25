@@ -23,6 +23,7 @@ The answer is in the client's language (SOUL language rule). Two parts — do on
 ## 0. Who the competitors are — before any paid call
 
 `instagram_discovery` is free (business and creator accounts); Apify charges per result (`instagram_profile` / `_posts` / `_reels`, `meta_ads` ~$0.006 per ad).
+0. **The owner's list on the panel comes first.** `instagram_discovery()` with no `usernames` reads the competitors the owner listed on the client's panel (Marketing → Ulanishlar → Brendlar) — `competitor_list`, in the owner's order: the nearest ones (the same country and market) first, then the world's biggest accounts of the niche. They are **"tasdiqlangan"**: never ask who the competitors are while that list has names, never replace it with accounts you found. It reads 10 at a time — the rest are in `not_read_yet`: call again with them. Which of them to cover: all for "raqobatchilar tahlili"; the local ones only when the question is about the local market, prices or offers; the world's when it is about ideas, formats and what is trending.
 1. `content_find kind: note, note_kind: competitor, client: …` — the saved competitors with their Instagram, Facebook page and `page_id`. Known → go straight to the part asked. Read the earlier findings in the note too: an account found in an earlier analysis (a big local account, the closest premium rival) stays on the list — cover it, or ask once whether to drop it; never forget it silently.
 2. Nothing saved and the task names none — ask the client **everything in one message**: the competitors' names, their Instagram / Facebook pages or website, the country and city, the category, and what to learn (content, offers, creatives, CTAs, prices). Then stop — no paid call in the same turn, even if `clarify` returns nothing.
 3. "O'zing top" / only a category ("noutbuk do'konlari, Toshkent"): ask only what is missing (country/city, 1-2 words customers use, in their language), then find candidates — `web_search` for accounts in the niche and city (free), or one `meta_ads(query)` when it works (its `pages` show who advertises in the niche: name, link, ads found, running since). The accounts you found yourself are **"topilgan akkauntlar"**, not "asosiy raqobatchilar": say how they were found and ask which of them the client really competes with (same cars, same city). A blogger or a car page with a big audience and no rental in the client's city is a content example, not a competitor — say which is which. Don't search again with other words.
@@ -40,6 +41,24 @@ The answer is in the client's language (SOUL language rule). Two parts — do on
 6. **Against the client — always, in one short part:** `own_account` in the result is the team's account by the same public numbers. Per account, `median_views_pct_of_followers` next to ours ("@x: obunachisining 85% i ko'radi, bizda 16%") and posts per week on both sides. Size alone (followers, one viral video) is not the comparison. Deeper numbers of our own account: the `account_audit` note.
 7. A target in the steps comes from these numbers ("median ko'rishni 1,1 mingdan @x darajasiga — 3 mingga"), never "2 baravar" from nowhere.
 8. An account silent for months (`days_since_last_post`) is dropped from the analysis with one line saying so. The client asked for numbers only → no `video_watch`, and whatever comes from a caption is marked "matnidan (video ko'rilmadi)": the caption's first line is not the hook.
+
+### 1a. The videos that fly — and why (always in a competitor analysis)
+
+For each account you cover, name its videos that **fly**: the organic ones (`paid_reach_likely` left out) whose views are **3 times the account's own `median_views` or more** — against its own usual level, not against ours or another account's. None reaches 3× → say the account has no flying video in the window and give its best one with how far above the median it is.
+
+- Take at most **2 flying videos per account and 12 in the whole analysis**, the highest multiples first, and **watch each** (`video_watch`, basic, transcription on) — "why it flies" is said only of a video you watched.
+- **Why**, from what is on the screen and in the sound, in this order: the first second (the text on screen, the frame, the first words); the idea in one line (what happens); the format (a person talking, a car alone, a skit, a price list, before/after, a trend sound); the length; what makes people send or save it (a price, a surprise, a joke, a famous face, a rare car). One line per reason, each with what you saw — never "sifatli montaj", "qiziqarli kontent".
+- A reason that repeats in 3 or more flying videos across accounts is a **pattern** — name it and count it ("7 tadan 5 tasida narx 1-soniyada ekranda"). One video is an example, not a rule.
+- The world's accounts and the local ones are read apart: what flies in Dubai or Miami is an idea to adapt, what flies in Tashkent is what this market already buys.
+
+### 1b. Where we stand now — before any advice
+
+Advice is given **from our own position**, so know it first, in this turn:
+
+1. The `account_audit` note (`content_find kind: note, note_kind: account_audit`): 14 days old or newer → use it. Older or none → `instagram_insights` for the last 30 days and `video_watch` (basic) of **our last 5 Reels and our best 1** — the same marks as the competitors' videos.
+2. Our state in four lines: how often we post and in what formats; our usual views against our followers (`median_views_pct_of_followers`) and what our best video was; what our videos open with in the first second and who or what is in the frame; what we never do that the flying videos do.
+3. Then the advice, each line as **"bizda … — ularda … — shuning uchun manabuni qiling: …"**: a gap you saw on both sides, the one thing to do about it, in whose hands it is (content-maker, copywriter, designer, targetolog). At most three, the cheapest to try first. A technique from a world account comes with how it fits here (the cars we have — ask `idle-cars` when a car is to be chosen —, the prices in so'm, the language).
+4. Never advise what our account already does well, and never a thing you did not see on their side or ours.
 
 YouTube competitors: `youtube_channel` (`kind: shorts`/`videos`, `sort: popular`) → `video_watch` the best ones.
 
@@ -93,9 +112,11 @@ In the SOUL's "One shape for every answer": the bold first line answers the ques
 ``` Item labels (in Uzbek; translate for another language):
 - **Kim** — per competitor: page, followers, how often they post, how many active ads.
 - **Bizga nisbatan** — views per follower and posts per week, theirs and ours.
+- **Uchayotgan videolar** — per account: the video (date, views, how many times its usual level, link) and why it flies, one line each; then the patterns that repeat.
+- **Bizning holat** — where our account stands now, four lines (§ 1b).
 - **Kontentida nima ishlayapti** — topics, formats, hooks that repeat, with links and numbers.
 - **Reklamalari** — the longest-running ads, their offers, hooks, formats, CTAs; for each top ad the signals and why it most likely brings leads; the limits ("bular signallar, natija raqamlari emas").
-- **Bizga 3 ta usul** — what to borrow as a technique (never a copy), what to do differently, which one to test first — each with its owner (content-maker, copywriter, designer).
+- **Bizga 3 ta maslahat** — each "bizda … — ularda … — manabuni qiling" (§ 1b), what to borrow as a technique (never a copy), which one to test first — each with its owner (content-maker, copywriter, designer, targetolog).
 - **Keyingi tekshiruv.**
 Links to videos and the Ad Library — when the client asks (`video_url` works for a few days; `library_url` stays).
 

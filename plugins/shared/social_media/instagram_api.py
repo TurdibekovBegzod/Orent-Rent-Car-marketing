@@ -30,7 +30,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from ..common.apify import clip as _clip, fail as _fail
-from ..common.env import env
+from ..common.env import env, team_env
 
 logger = logging.getLogger(__name__)
 
@@ -881,6 +881,22 @@ def _leave_out_boosted(summary: dict, organic: list) -> None:
         summary["best_by_views"] = [r["url"] for r in ranked[:3]]
 
 
+def panel_competitors() -> list:
+    """The competitors the owner listed on the client's panel (Marketing → Connections → Brands), in the owner's
+    order; [] when the panel is not connected, has none or does not answer."""
+    url, key = team_env("PANEL_URL").strip().rstrip("/"), team_env("PANEL_KEY").strip()
+    if not (url.startswith("http") and key):
+        return []
+    req = urllib.request.Request(f"{url}/api/hermes/competitors", data=b"{}", method="POST",
+                                 headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            got = json.loads(r.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+        return []
+    return [n for n in (_username(x) for x in got.get("competitors") or []) if n]
+
+
 def instagram_discovery(args: dict, **kwargs) -> str:
     try:
         api = _Client()
@@ -891,9 +907,15 @@ def instagram_discovery(args: dict, **kwargs) -> str:
                      "data/.env); with an Instagram Login token use instagram_profile / instagram_posts (Apify, paid).")
     names = (args or {}).get("usernames") or []
     names = names if isinstance(names, list) else [names]
-    names = list(dict.fromkeys(n for n in (_username(x) for x in names) if n))[:MAX_DISCOVERY]
+    names = list(dict.fromkeys(n for n in (_username(x) for x in names) if n))
+    listed = []                                  # no account named: the owner's list on the panel
     if not names:
-        return _fail("give one or more Instagram usernames")
+        listed = [n for n in panel_competitors() if n != connected_username()]
+        names = listed
+    left, names = names[MAX_DISCOVERY:], names[:MAX_DISCOVERY]
+    if not names:
+        return _fail("give one or more Instagram usernames (the client's panel lists no competitors: Marketing → "
+                     "Ulanishlar → Brendlar)")
     own = connected_username()
     if own in names:
         return _fail(f"@{own} is the team's own account — use instagram_insights (reach, saves, watch time, "
@@ -919,6 +941,11 @@ def instagram_discovery(args: dict, **kwargs) -> str:
                   "out (the totals with them: *_with_boosted) — learn from and compare those. "
                   "video_watch shows the public like count — many times the likes here confirms the boost.",
                   "window: the posts these numbers come from — say it with every median or best number."]}
+    if listed:
+        out["competitor_list"] = {"source": "the client's panel (Marketing → Ulanishlar → Brendlar): the owner's own "
+                                            "list, confirmed competitors, in the owner's order", "usernames": listed}
+    if left:
+        out["not_read_yet"] = {"usernames": left, "note": f"{MAX_DISCOVERY} accounts at a time: call again with these"}
     if ours.get("posts_summary"):
         out["own_account"] = {"account": {k: ours["account"].get(k) for k in ("username", "followers")},
                               "posts_summary": ours["posts_summary"]}

@@ -38,7 +38,7 @@ RESULTS = {
     "PAGE_LIKES": (["like"], None, "page likes"),
 }
 BREAKDOWNS = {"age_gender": "age,gender", "placement": "publisher_platform,platform_position", "region": "region",
-              "country": "country"}
+              "country": "country", "hour": "hourly_stats_aggregated_by_advertiser_time_zone"}
 LIVE = {"ACTIVE", "IN_PROCESS", "WITH_ISSUES", "PENDING_REVIEW", "PENDING_BILLING_INFO", "PREAPPROVED"}
 PROBLEM = {"DISAPPROVED": "disapproved by Meta review", "WITH_ISSUES": "delivery issues",
            "PENDING_BILLING_INFO": "billing problem — payment method", "PENDING_REVIEW": "in Meta review"}
@@ -200,7 +200,9 @@ def _window(args: dict, tz) -> tuple:
 
 
 def _insights(act: str, level: str, rng: tuple, ids: list, breakdowns: str | None = None) -> list:
+    # Meta gives no reach by the hour of the day
     params = {"level": level, "fields": INSIGHT_FIELDS if not breakdowns else
+              "spend,impressions,inline_link_clicks,actions" if breakdowns == BREAKDOWNS["hour"] else
               "spend,impressions,reach,inline_link_clicks,actions",
               "time_range": {"since": rng[0].isoformat(), "until": rng[1].isoformat()}, "limit": 500}
     if ids:
@@ -208,6 +210,45 @@ def _insights(act: str, level: str, rng: tuple, ids: list, breakdowns: str | Non
     if breakdowns:
         params["breakdowns"] = breakdowns
     return api.get_all(f"{act}/insights", pages=4, **params)
+
+
+def _hours(items: list) -> dict:
+    """The hours of the day read for "when to run an ad" (the ad account's time zone): the people the ads brought
+    (leads and Direct conversations) in each hour, the hours that hold most of them, the cheapest run of hours and
+    the hours that spend with nothing coming. Facts for the decision, not a schedule."""
+    rows = []
+    for i in items:
+        hour = str(i.get("segment") or "")[:2]
+        if not hour.isdigit():
+            continue
+        people = sum(int(i.get(label) or 0) for label, _one, _types in PEOPLE)
+        rows.append({"hour": int(hour), "spend": float(i.get("spend") or 0), "people": people})
+    total, spent = sum(r["people"] for r in rows), sum(r["spend"] for r in rows)
+    out = {"time_zone": "the ad account's", "people_total": total,
+           "by_hour": [{"hour": f"{r['hour']:02d}:00", "people": r["people"], "spend": round(r["spend"], 2),
+                        "cost_per_person": round(r["spend"] / r["people"], 2) if r["people"] else None} for r in rows]}
+    if total < 30:
+        out["note"] = (f"only {total} people in these days: too few to choose hours by — take 30-90 days, or run the "
+                       "ad all day and read this again")
+        return out
+    best = sorted(rows, key=lambda r: -r["people"])
+    top, held = [], 0
+    for r in best:                                   # the fewest hours that hold 60% of the people
+        top.append(r["hour"])
+        held += r["people"]
+        if held >= total * 0.6:
+            break
+    out["busiest_hours"] = [f"{h:02d}:00" for h in sorted(top)]
+    out["busiest_share_pct"] = round(held / total * 100)
+    out["first_to_last_busy"] = f"{min(top):02d}:00-{max(top) + 1:02d}:00"
+    usual = spent / total if total else 0
+    out["dead_hours"] = [f"{r['hour']:02d}:00" for r in rows
+                         if r["spend"] >= spent * 0.02 and (not r["people"] or r["spend"] / r["people"] > usual * 2)]
+    out["note"] = ("busiest_hours hold busiest_share_pct of the people the ads brought; dead_hours spent at least 2% "
+                   "of the money with nobody coming or at over twice the usual cost. An hour is when the person saw "
+                   "the ad and wrote, in the ad account's time zone. Meta spreads a daily budget by itself: a schedule "
+                   "by hours needs a lifetime budget — the targetolog decides.")
+    return out
 
 
 def _objects(act: str, edge: str, full: str, minimal: str) -> dict:
@@ -339,7 +380,10 @@ def ads_report(args: dict, **kwargs) -> str:
         spend_all = sum(_num(r.get("spend")) for r in brows) or 0
         dims = BREAKDOWNS[name].split(",")
         items = []
-        for r in sorted(brows, key=lambda r: -_num(r.get("spend")))[:15]:
+        # the hours of the day: all 24 in their order (the ad account's time zone); the rest: the 15 that spent most
+        ordered = sorted(brows, key=lambda r: str(r.get(dims[0]) or "")) if name == "hour" else \
+            sorted(brows, key=lambda r: -_num(r.get("spend")))[:15]
+        for r in ordered:
             m = _metrics(r, total_goal)
             m["segment"] = " · ".join(str(r.get(d)) for d in dims if r.get(d))
             m["spend_share_pct"] = round(_num(r.get("spend")) / spend_all * 100, 1) if spend_all else None
@@ -358,6 +402,8 @@ def ads_report(args: dict, **kwargs) -> str:
             if enough:
                 cheapest[label] = [{"segment": i["segment"], label: i[label], f"cost_per_{one}": i[f"cost_per_{one}"]}
                                    for i in enough[:3]]
+        if name == "hour":                       # when the people the ads bring write: the hours to run an ad in
+            out["breakdown"]["hours"] = _hours(items)
         if cheapest:
             out["breakdown"]["cheapest"] = cheapest
             out["breakdown"]["note"] = (f"cheapest: segments with at least {MIN_SEGMENT_RESULTS} leads or "
