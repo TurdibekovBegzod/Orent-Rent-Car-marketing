@@ -47,7 +47,7 @@ from marketing import bitrix, guide, openrouter, telegram
 from marketing.brands import BrandError, _say
 from marketing.models import BotUser
 
-from . import bitrix_leads, seller
+from . import bitrix_leads, orient, seller
 from .models import Contact, Message, TgaCard
 
 logger = logging.getLogger(__name__)
@@ -317,8 +317,18 @@ def _settle(c: Contact, row: TgaCard, data: Mapping[str, Any], card: Dict[str, A
             new = loud
     else:
         loud = new
+    # The lead in the company's operations centre («Murojaatlar», orient.py): made once, when the name and the phone
+    # are known; its note follows the card. That window is where the managers work, and that system tells them of a
+    # new request itself — so a lead written there is a lead handed over, also when the bot here reaches nobody.
+    sent = None
+    if ready(card):
+        try:
+            sent = orient.push(c, card, data.get("orient") or {})
+        except Exception:  # noqa: BLE001 — the other system must never break an answer to a customer
+            logger.exception("Murojaat operatsion markazga yozilmadi")
+    kept = sent or data.get("orient")
     if new:
-        if not loud or tell(words(c, card, loud), jump(c, card)):
+        if not loud or tell(words(c, card, loud), jump(c, card)) or bool(sent and sent.get("id")):
             told += new
             at = timezone.now().astimezone(TASHKENT).strftime("%H:%M")
         else:
@@ -326,7 +336,7 @@ def _settle(c: Contact, row: TgaCard, data: Mapping[str, Any], card: Dict[str, A
     if card["telefon"] and card["telefon"] != c.phone:
         Contact.objects.filter(pk=c.pk).update(phone=card["telefon"][:32])
     Contact.objects.filter(pk=c.pk).exclude(heat=heat(card)).update(heat=heat(card))     # the page's interest bar
-    row.data = {"card": card, "told": told, "told_at": at}
+    row.data = {"card": card, "told": told, "told_at": at, **({"orient": kept} if kept else {})}
     row.save()
     if ready(card):
         bitrix_leads.queue_chat(c)
@@ -355,16 +365,29 @@ def lead(body: Mapping[str, Any]) -> Dict[str, Any]:
     row, data = _opened(c)
     messages = _messages(c)
     ours = [m.text for m in messages if m.direction == Message.Direction.OUTBOUND]
-    card = read(messages) if messages else None
-    if card is not None:
+    unread = bool(messages) and not openrouter.saved()
+    card = read(messages) if messages and not unread else None
+    if unread:
+        # No model is connected on the panel to read the conversation (Connections → OpenRouter): the card is what the
+        # AI itself wrote with its functions, and a number the customer typed is their phone. Nobody is told from here.
+        card = {**{k: "" for k in TEXTS}, **{k: False for k in FLAGS}, **(data.get("card") or {})}
+        typed = PHONE.search(_inbound(messages))
+        card["telefon"] = card["telefon"] or c.phone or (typed.group(0).strip() if typed else "")
+    elif card is not None:
         _given_before(card, data.get("card") or {}, c)
-    done = _settle(c, row, data, card) if card is not None else \
-        {"told": data.get("told") or [], "told_at": str(data.get("told_at") or ""), "failed": True}
+    if unread:
+        done = {"told": data.get("told") or [], "told_at": str(data.get("told_at") or ""), "failed": False}
+    else:
+        done = _settle(c, row, data, card) if card is not None else \
+            {"told": data.get("told") or [], "told_at": str(data.get("told_at") or ""), "failed": True}
+    theirs = sum(1 for m in messages if m.direction == Message.Direction.INBOUND)
     return {"told": "failed" if done["failed"] else "sent" if done["told"] else "none", "told_at": done["told_at"],
             "phone": bool(card and card["telefon"]), "name": bool(card and card["ism"]),
             "full_name": bool(card and len(card["ism"].split()) >= 2),       # a name and a surname, to call them by
             "ready": bool(card and ready(card)),                             # the lead itself is the managers' and the CRM's
-            "matter": bool(card and card["avtomobil"]), "lead": bool(card and not card["lid_emas"]),
+            # what they want is known: a car or a class is in the card — or, with no model to read it, they wrote twice
+            "matter": bool(card and (card["avtomobil"] or (unread and theirs >= 2))),
+            "lead": bool(card and not card["lid_emas"]),
             "given": sum(1 for t in ours if PHONE.search(t)), "asked": sum(1 for t in ours if ASKED.search(t)),
             "asked_name": sum(1 for t in ours if ASKED_NAME.search(t)),
             "lacks": [label for k, label in LACKS.items() if not card[k]] if card and not card["lid_emas"] else []}
@@ -372,6 +395,7 @@ def lead(body: Mapping[str, Any]) -> Dict[str, Any]:
 
 KEY = re.compile(r"(tg|ig)-firm-(\d{1,20})")
 TOOLS = ("lid_yuborish", "lid_yangilash", "operatorga_otkazish")
+SEARCH = "mashina_qidirish"                 # the cars in work and their prices, from the operations centre (orient.py)
 
 
 def tool(body: Mapping[str, Any]) -> Dict[str, Any]:
@@ -379,6 +403,8 @@ def tool(body: Mapping[str, Any]) -> Dict[str, Any]:
     in the guide's words, for the AI alone."""
     found, name = KEY.fullmatch(str(body.get("key") or "")), str(body.get("name") or "")
     args = body.get("args") if isinstance(body.get("args"), dict) else {}
+    if name == SEARCH:                                  # nothing of a customer's is read or changed by it
+        return orient.search(args) if found else {"holat": "XATO", "izoh": "Bajarilmadi."}
     c = _contact({"contact" if found[1] == "ig" else "telegram_id": int(found[2])}) if found else None
     if c is None or name not in TOOLS:
         return {"holat": "XATO", "izoh": "Bajarilmadi. «Yuborildi» dema, TELEFON ni ber."}

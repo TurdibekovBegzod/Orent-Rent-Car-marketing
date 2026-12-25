@@ -161,6 +161,15 @@ except ValueError:
     SESSION_MINUTES = 30
 SESSION_COOKIE_AGE = SESSION_MINUTES * 60
 
+# --- Operatsion markaz (orient-agent: avtomobillar, «Murojaatlar») — instagram/orient.py ---
+# Uning o'z API'si, o'sha tizimda ochilgan «Sotuvchi» rolidagi hisob bilan. Uchalasi bo'lmasa — ulanmagan: sotuvchi
+# agent model ham, narx ham aytmaydi, murojaat faqat panelda qoladi.
+ORIENT_URL = env("ORIENT_URL", "")
+ORIENT_LOGIN = env("ORIENT_LOGIN", "")
+ORIENT_PASSWORD = env("ORIENT_PASSWORD", "")
+# Ishlab turgan avtomobillar ro'yxatining nusxasi (deploy/fleet-snapshot.py har daqiqada o'sha tizim bazasidan faqat o'qib yozadi)
+ORIENT_CATALOG_FILE = env("ORIENT_CATALOG_FILE", "")
+
 # --- Meta / Instagram ---
 # Meta'ning hamma kalit va ID'lari (App ID, App Secret, Verify token, brendlar, ularning ID'lari va tokenlari) .env da
 # emas: panelda (Marketing → Ulanishlar) kiritiladi va bazada shifrlangan holda turadi (marketing/vault.py).

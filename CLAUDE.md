@@ -75,6 +75,15 @@ SSH with its own deploy key (GitHub → Settings → Deploy keys).
   `instagram`, `support`). The lead card (`backend/instagram/tga_lead.py`: avtomobil, ijara_sanasi, ijara_muddati,
   byudjet, olish_joyi, hujjatlar; marks ehtiyoj, tolov, hujjat, tezlik, qaror) is read by the panel's model
   (OpenRouter card). The rows are customers' personal messages: never print them.
+  Its `mashina_qidirish` tool (the owner, 2026-12-25) searches the cars in work — by class, by a name (mistyped,
+  Cyrillic and nicknames too) and by a daily price range — in the operations centre's real fleet
+  (`backend/instagram/orient.py`). **That system is a working one and is never changed from here:** its database is
+  only read (`deploy/fleet-snapshot.py`, `rentcar-fleet.timer`, every minute, `mode=ro` → `/var/lib/rentcar-fleet/
+  catalog.json`: the cars with `archived = 0 AND status = 'active'`, no plate, id or owner), and a lead with a name and
+  a phone is written to its «Murojaatlar» only through its own API, as an account of its own with the seller's role
+  (`ORIENT_LOGIN` / `ORIENT_PASSWORD` in `/srv/rentcar/.env`; without them no lead is written there). The seller does
+  not introduce itself as a virtual assistant, talks short, asks for a first name and a phone once the customer has
+  shown interest, and its facts are `data/client/support.md` (only what a customer may be told), not `profile.md`.
 - `locales/uz.yaml` — Uzbek wording of Hermes' chat-facing system messages (`display.language: uz` on every profile;
   `apply-env.sh` copies it into each profile home). Never translate agent-facing keys (`gateway.kanban.wake.*`).
 - The analitik's sections are skills in `skills/analitik/<section>/`; a new section = a new skill + a row in its SOUL's

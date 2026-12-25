@@ -41,7 +41,20 @@ SCHEMAS = [
      "description": "Suhbatga firmadan odam chaqiradi (menejerlarga xabar boradi). Yo'riqnoma aytgan holatlarda.",
      "parameters": {"type": "object", "properties": {"sabab": {"type": "string", "description": "Nega odam kerak"}},
                     "required": ["sabab"]}},
+    {"name": "mashina_qidirish",
+     "description": "Hozir ishlab turgan avtomobillarni kompaniyaning o'z bazasidan qidiradi: model, klass, bir kunlik narx "
+                    "va garov (so'mda), yili, o'rindiqlar, uzatma, kunlik km chegarasi. Mijoz mashina, narx, klass yoki "
+                    "byudjet haqida so'rasa, javobdan OLDIN shuni chaqir: model va narxni faqat shundan ayt, hech qachon "
+                    "o'ylab topma. Hamma maydon ixtiyoriy; berilganlarining hammasi birga qo'llanadi. Mashina bo'sh yoki "
+                    "bandligini u aytmaydi: buni menejer tasdiqlaydi.",
+     "parameters": {"type": "object", "properties": {
+         "klass": {"type": "string", "enum": ["Ekonom", "Komfort", "Biznes", "Premium"], "description": "Mijoz aytgan daraja"},
+         "nom": {"type": "string", "description": "Marka yoki model nomi yoki uning bir qismi: «Malibu», «BMW», «Gentra»"},
+         "narx_dan": {"type": "number", "description": "Bir kunlik narxning quyi chegarasi, so'mda (masalan 500000)"},
+         "narx_gacha": {"type": "number", "description": "Bir kunlik narxning yuqori chegarasi, so'mda (masalan 1500000)"}},
+                    "required": []}},
 ]
+RAW = ("mashina_qidirish",)        # its answer is the list itself, not {holat, izoh}
 
 
 def _env(key: str) -> str:
@@ -80,7 +93,9 @@ def call(name: str, args: dict) -> dict:
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
         logger.warning("support: the panel did not do %s (%s)", name, type(exc).__name__)
         return FAILED
-    return {"holat": got["holat"], "izoh": got.get("izoh", "")} if isinstance(got, dict) and got.get("holat") else FAILED
+    if not (isinstance(got, dict) and got.get("holat")):
+        return FAILED
+    return got if name in RAW else {"holat": got["holat"], "izoh": got.get("izoh", "")}
 
 
 def handler(name: str):

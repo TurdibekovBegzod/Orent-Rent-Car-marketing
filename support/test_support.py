@@ -229,24 +229,21 @@ class LeadLine(unittest.TestCase):
     NEW = {"told": "none", "phone": False, "name": False, "full_name": False, "ready": False, "matter": False, "lead": True,
            "asked": 0, "asked_name": 0, "given": 0}
 
-    def test_the_name_and_the_phone_are_asked_for_until_they_are_given(self):
-        said = hermes.lead_line(self.NEW)                                       # the first words: the name, as the guide does
-        self.assertIn("mijozning to'liq ism-familiyasi (o'zi yozgani; profildagi nom hisobga olinmaydi) yo'q", said)
-        self.assertIn("bog'lanish uchun to'liq ism-familiyasini yozib qoldirsin", said)
-        self.assertNotIn("telefon raqami", said)                                # not before the matter is known
-        said = hermes.lead_line({**self.NEW, "matter": True})
-        self.assertIn("bog'lanish uchun to'liq ism-familiyasi va telefon raqamini yozib qoldirsin", said)
+    def test_the_name_and_the_phone_are_asked_for_once_the_customer_said_what_they_want(self):
+        said = hermes.lead_line(self.NEW)                                       # the first words: nothing is asked for yet
+        self.assertNotIn("yozib qoldirsin", said)
+        self.assertIn(f"hali yo'q: uni olmaguningcha {hermes.NO_PROMISE}", said)
+        said = hermes.lead_line({**self.NEW, "matter": True})                   # a car, a class or a date was named
+        self.assertIn("mijozning ismi (o'zi yozgani; profildagi nom hisobga olinmaydi) va telefon raqami yo'q", said)
+        self.assertIn("Avval savoliga javob ber, keyin bitta qisqa jumlada so'ra: bog'lanish uchun ismi va telefon raqamini yozib qoldirsin", said)
         self.assertIn(f"Olmaguningcha {hermes.NO_PROMISE}", said)
         said = hermes.lead_line({**self.NEW, "matter": True, "asked": 3, "asked_name": 1})
-        self.assertIn("telefon raqamini yozib qoldirsin. Avval ham so'ralgan: bosim qilmay", said)   # asked again all the same
-        self.assertNotIn("bu javobda so'rama", said)
-        said = hermes.lead_line({**self.NEW, "matter": True, "name": True})
-        self.assertIn("mijozning familiyasi (ismini aytgan, familiyasini emas) va telefon raqami yo'q", said)
-        said = hermes.lead_line({**self.NEW, "matter": True, "name": True, "full_name": True})
+        self.assertIn("Avval ham so'ralgan: bu javobda so'rama", said)          # not in every answer
+        said = hermes.lead_line({**self.NEW, "matter": True, "name": True})     # a name is enough, no surname is asked for
         self.assertIn("bog'lanish uchun telefon raqamini yozib qoldirsin", said)
-        self.assertNotIn("ism-familiya", said)
+        self.assertNotIn("ismi", said)
         said = hermes.lead_line({**self.NEW, "matter": True, "phone": True})
-        self.assertIn("bog'lanish uchun to'liq ism-familiyasini yozib qoldirsin.]", said)             # the phone is there
+        self.assertIn("bog'lanish uchun ismini yozib qoldirsin.]", said)        # the phone is there
         self.assertIn("mijoz telefon raqamini bergan, qayta so'rama", said)
         self.assertNotIn(hermes.NO_PROMISE, said)
 

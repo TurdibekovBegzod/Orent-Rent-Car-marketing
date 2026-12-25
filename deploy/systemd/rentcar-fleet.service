@@ -1,0 +1,15 @@
+[Unit]
+Description=Orient Rent Car: ishlab turgan avtomobillar ro'yxatining nusxasi (operatsion markaz bazasi faqat o'qiladi)
+
+[Service]
+Type=oneshot
+# o'sha tizimning foydalanuvchisi: bazani faqat u o'qiy oladi. Hech narsa yozilmaydi (mode=ro), faqat nusxa fayli
+User=orient-agent
+Group=rentcar
+UMask=0027
+TimeoutStartSec=30
+ExecStart=/usr/bin/python3 /srv/rentcar/fleet-snapshot.py /home/orient-agent/data/orient-agent.db /var/lib/rentcar-fleet/catalog.json
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/rentcar-fleet

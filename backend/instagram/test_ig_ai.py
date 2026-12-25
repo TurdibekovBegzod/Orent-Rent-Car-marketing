@@ -311,6 +311,7 @@ class IgAiTests(TestCase):
         said = json.dumps({"ism": "Ali", "telefon": "901112233", "ehtiyoj": 2})
         told: list = []
         with mock.patch.object(openrouter, "answer", lambda m, quick=False: {"text": said}), \
+                mock.patch.object(openrouter, "saved", lambda: {"model": "m"}), \
                 mock.patch.object(telegram, "token", lambda: "t"), \
                 mock.patch.object(telegram, "_call", lambda t, m, p=None: told.append(p) or {}):
             self.assertEqual(self.post("lead", {"contact": self.c.pk}).json()["told"], "sent")

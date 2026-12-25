@@ -120,6 +120,15 @@ install -m 644 "$RELEASE"/deploy/systemd/*.service "$RELEASE"/deploy/systemd/*.t
 systemctl daemon-reload
 # Bitrix24 ishlatilmaydi (egasining qarori, 2026-12-25): uning taymeri o'rnatilmaydi, lidlar Telegramga boradi
 systemctl enable --now rentcar-purge.timer rentcar-leads.timer
+# Avtomobillar ro'yxati nusxasi (sotuvchi agentning qidiruvi): operatsion markaz shu serverda bo'lsagina. Uning bazasi
+# faqat o'qiladi (deploy/fleet-snapshot.py), nusxa /var/lib/rentcar-fleet/catalog.json ga yoziladi.
+if [ -f /home/orient-agent/data/orient-agent.db ] && id orient-agent >/dev/null 2>&1; then
+  install -m 755 "$RELEASE/deploy/fleet-snapshot.py" "$ROOT/fleet-snapshot.py"
+  install -d -m 2750 -o orient-agent -g "$APP_USER" /var/lib/rentcar-fleet
+  grep -q '^ORIENT_CATALOG_FILE=' "$ROOT/.env" || echo "ORIENT_CATALOG_FILE=/var/lib/rentcar-fleet/catalog.json" >> "$ROOT/.env"
+  grep -q '^ORIENT_URL=' "$ROOT/.env" || echo "ORIENT_URL=http://127.0.0.1:8300" >> "$ROOT/.env"
+  systemctl enable --now rentcar-fleet.timer
+fi
 systemctl enable rentcar.service
 systemctl restart rentcar.service
 

@@ -80,7 +80,7 @@ def lead_line(lead: dict | None) -> str:
     the start. A panel from before that says less: then nothing is asked for here."""
     lead = lead or {"told": "failed"}
     phone = bool(lead.get("phone"))
-    named = lead["full_name"] if "full_name" in lead else True       # an older panel: the name is not this line's
+    named = lead["name"] if "name" in lead else True                 # an older panel: the name is not this line's
     handed = lead["ready"] if "ready" in lead else True              # … and "sent" was all it said
     at = lead.get("told_at") or "hozir"
     if str(lead.get("told")) == "sent" and handed:
@@ -94,18 +94,21 @@ def lead_line(lead: dict | None) -> str:
     else:
         told = "lid_yuborish XATO qaytardi: menejerga xabar YUBORILMADI."
     out = f"[Tizim: {told}]"
+    # A name and a phone make a lead (the owner, 2026-12-25): both are asked for once the customer has said what they
+    # want — a car, a class, a date —, never as the first words and not in every answer.
     want = []
-    if lead.get("lead") is not False:                                # not a legal matter: nothing to call back about
+    if lead.get("lead") is not False and lead.get("matter"):
         if not named:
-            want.append("familiyasi (ismini aytgan, familiyasini emas)" if lead.get("name") else
-                        "to'liq ism-familiyasi (o'zi yozgani; profildagi nom hisobga olinmaydi)")
-        if not phone and lead.get("matter"):
+            want.append("ismi (o'zi yozgani; profildagi nom hisobga olinmaydi)")
+        if not phone:
             want.append("telefon raqami")
     if want:
         again = max(int(lead.get("asked") or 0), int(lead.get("asked_name") or 0)) >= 2
-        out += (f"\n[Tizim: mijozning {' va '.join(want)} yo'q. Ularsiz menejer bog'lana olmaydi va lid CRM'ga "
-                f"yozilmaydi. Shu javobda so'ra: bog'lanish uchun {' va '.join(w.split(' (')[0] for w in want)}ni yozib "
-                "qoldirsin." + (" Avval ham so'ralgan: bosim qilmay, bitta qisqa jumlada qayta so'ra." if again else "")
+        short = " va ".join(w.split(" (")[0] for w in want)
+        out += (f"\n[Tizim: mijozning {' va '.join(want)} yo'q: ularsiz menejer bog'lana olmaydi va murojaat yozilmaydi. "
+                + ("Avval ham so'ralgan: bu javobda so'rama; mijoz sana aytsa, bron qilmoqchi bo'lsa yoki narxga rozi bo'lsa, "
+                   "bitta qisqa jumlada qayta so'ra." if again else
+                   f"Avval savoliga javob ber, keyin bitta qisqa jumlada so'ra: bog'lanish uchun {short}ni yozib qoldirsin.")
                 + (f" Olmaguningcha {NO_PROMISE}." if not phone else "") + "]")
     elif not phone and "matter" in lead and lead.get("lead") is not False:
         out += f"\n[Tizim: mijozning telefon raqami hali yo'q: uni olmaguningcha {NO_PROMISE}.]"

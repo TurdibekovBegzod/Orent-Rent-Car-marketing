@@ -35,6 +35,7 @@ class TgaLeadTests(TestCase):
         self.sent: list = []
         self.refuse = False
         for p in (mock.patch.object(openrouter, "answer", self._model), mock.patch.object(telegram, "token", lambda: "t"),
+                  mock.patch.object(openrouter, "saved", lambda: {"model": "m"}),      # a model is connected on the panel
                   mock.patch.object(telegram, "_call", self._send)):
             p.start()
             self.addCleanup(p.stop)
@@ -147,6 +148,15 @@ class TgaLeadTests(TestCase):
         for bad in (openrouter.OpenRouterError("down"), "uzr", "[1]"):
             self.said = bad
             self.assertEqual(self.turn("alo")["told"], "failed")
+
+    def test_with_no_model_on_the_panel_the_card_is_what_the_ai_wrote_and_nothing_is_called_failed(self) -> None:
+        with mock.patch.object(openrouter, "saved", lambda: None):
+            first = self.turn("Salom")
+            self.assertEqual((first["told"], first["matter"], first["phone"]), ("none", False, False))
+            second = self.turn("Malibu kerak, raqamim 90 111 22 33")
+            self.assertEqual((second["told"], second["matter"], second["phone"], second["name"]), ("none", True, True, False))
+        self.assertEqual(self.sent, [])                                        # nobody is told from a card nobody read
+        self.assertFalse(hasattr(self, "asked"))                               # and the model was not asked
 
     def test_two_numbers_of_the_customer_are_kept_apart(self) -> None:
         self.said = card(telefon="901115566, 912227788")

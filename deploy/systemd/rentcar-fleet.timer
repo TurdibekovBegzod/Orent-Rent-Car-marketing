@@ -1,0 +1,9 @@
+[Unit]
+Description=Orient Rent Car: har daqiqada avtomobillar ro'yxati nusxasi
+
+[Timer]
+OnActiveSec=5
+OnUnitInactiveSec=60
+
+[Install]
+WantedBy=timers.target
