@@ -7,7 +7,7 @@ Docker'da ishlaydi, web dashboard: **https://marketolog.turkishbaby.uz**
 Hamma agent — Claude obunasi (`anthropic`, `claude-sonnet-5-5`, `CLAUDE_CODE_OAUTH_TOKEN`; `apply-env.sh` har agentga faqat
 o'ziga kerakli kalitlarni yozadi). AI rasm generatori ulanmagan: designer rang, gradient, matn, logo va mijoz fotolari bilan
 ishlaydi, AI rasm kerak bo'lsa shuni aytadi va prompt beradi. Gemini butunlay olib tashlangan; YouTube videolari ko'rilmaydi
-(Instagram, TikTok va fayllar ko'riladi; YouTube'dan faqat qidiruv va raqamlar). Ovoz — ElevenLabs (STT va TTS). Yangi kitob
+(Instagram, TikTok va fayllar ko'riladi; YouTube'dan faqat qidiruv va raqamlar). Ovoz — ElevenLabs (TTS); ovozni matnga (STT) — `OPENROUTER_API_KEY` bo'lsa OpenRouter orqali ElevenLabs Scribe v3, bo'lmasa to'g'ridan-to'g'ri ElevenLabs. Yangi kitob
 chatdan kutubxonaga qo'shilmaydi (`book_ingest` Gemini edi) — mavjud kitoblar o'qiladi.
 
 ## Tuzilma
@@ -170,7 +170,7 @@ Standart mijoz (`data/client/`) va boshqa mijozlar uchun Instagram/YouTube konte
 | Model | `claude-sonnet-5-5` (Claude obunasi, hamma profil bir xil) |
 | O'chirilgan toollar | `computer_use`, `terminal`, `cronjob` |
 | Qo'shimcha yoqilgan toollar | `video`, `stt`; `content_maker` plugini: `video_watch` (namuna video, darslar), `library`, `content`, `documents` |
-| Ovoz → matn | ElevenLabs Scribe v2, spikerlarni ajratish yoqilgan |
+| Ovoz → matn | `OPENROUTER_API_KEY` bo'lsa — OpenRouter orqali ElevenLabs Scribe v3 (`sh apply-env.sh` yoqadi); bo'lmasa ElevenLabs Scribe v2, spikerlarni ajratish yoqilgan |
 | Skill'lar | repodan (`skills/content-maker/`, `skills/shared/`): `content-plan`, `video-script`, `ai-video-prompt`, `knowledge-library`, `video-deep-analysis`; lokal (7): humanizer, blocked-page-recovery, baoyu-infographic, pdf, docx, notion, xlsx |
 
 Kerakli kalitlar (`data/.env` ga yoziladi, `sh apply-env.sh` `data/profiles/content-maker/.env` ga tarqatadi): `CLAUDE_CODE_OAUTH_TOKEN`, `TAVILY_API_KEY`, `APIFY_TOKEN`,

@@ -7,7 +7,7 @@
 set -e
 cd "$(dirname "$0")/.."
 
-[ $# -eq 0 ] && set -- analitik content-maker copywriter designer targetolog marketolog
+[ $# -eq 0 ] && set -- analitik content-maker copywriter designer targetolog support marketolog
 TS=$(date +%Y%m%d-%H%M%S)
 # Konteynerdagi hermes foydalanuvchisi: .env dagi HERMES_UID, bo'lmasa 10000 (install.sh va apply-env.sh dagidek)
 HUID=$(sed -n 's/^HERMES_UID=\([0-9][0-9]*\).*/\1/p' .env 2>/dev/null | tail -1); HUID=${HUID:-10000}
@@ -26,6 +26,7 @@ for prof in "$@"; do
     rm -rf "$build"; mkdir -p "$build"
     cp -r "plugins/$prof/$name" "$build/$name"
     shared=plugins/shared/*/
+    [ "$prof" = support ] && shared=       # mijozga javob beradigan agent: faqat o'z uchta funksiyasi, umumiy modullar yo'q
     for m in $shared; do
         m=$(basename "$m")
         [ -e "$build/$name/$m" ] && { echo "$prof: '$m' ham plugins/shared da, ham plugins/$prof da"; rm -rf "$build"; exit 1; }

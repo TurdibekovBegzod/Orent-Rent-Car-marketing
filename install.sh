@@ -166,6 +166,33 @@ $AN stt.language ""
 $AN platform_toolsets.cli '["a2a","ads_read","business","content","documents","file","instagram","instagram_discovery","memory","meta_ads","session_search","skills","team","todo","video_watch","vision","web","youtube"]'
 $AN platform_toolsets.telegram '["a2a","ads_read","business","clarify","content","cronjob","documents","file","instagram","instagram_discovery","memory","meta_ads","session_search","skills","stt","todo","video_watch","vision","web","youtube"]'
 
+# --- 6b. support — kompaniyaga Instagram Direct'dan (support/instagram.py) va Telegram akkauntdan (support/bridge.py)
+# yozganlarga javob, Hermes API server orqali. Faqat yo'riqnoma funksiyalari (plugins/support) va humanizer --------------
+say "support"
+$H profile create support --no-skills --no-alias --description "Support: kompaniyaga Instagram Direct va Telegram akkaunt orqali yozgan mijozlarga javob beradi." >/dev/null 2>&1 \
+    || echo "  (profil bor — sozlamalar yangilanadi)"
+SP="$H -p support config set"
+$SP model.provider "$PROVIDER"
+$SP model.default "$MODEL"
+$SP timezone "$TZ_NAME"
+# memory va session_search yo'q: ular profilning hamma mijozlariga umumiy, bir mijozning gapi boshqasiga chiqmasin
+# humanizer SOUL ichida (render_souls.py), skills toolset'i kerak emas
+$SP platform_toolsets.api_server '["support"]'
+$SP platform_toolsets.cli '["support"]'
+$SP plugins.enabled '["support"]'
+# Hermes bilan keladigan pluginlar (brauzer, web-qidiruv, rasm/video yasash, boshqa messenjerlar) bu profilda o'chiq
+# (model provayderlari — modelga ulanish; dashboard_auth — panel kirishi: ularga tegilmaydi)
+$SP plugins.disabled "$(docker exec "$C" sh -c 'cd /opt/hermes/plugins && for f in */plugin.yaml */*/plugin.yaml; do
+    case "$f" in model-providers/*|dashboard_auth/*|\*) ;; *) dirname "$f" ;; esac; done' | sed 's/.*/"&"/' | paste -sd, - | sed 's/.*/[&]/')"
+$SP skills.external_dirs '["/opt/marketolog/skills/support"]'
+# o'z API kaliti: Hermes /p/support/ ga murojaatni shu bilan tekshiradi (ko'prik shu faylni o'qiydi)
+grep -q '^API_SERVER_KEY=.' data/profiles/support/.env 2>/dev/null \
+    || printf 'API_SERVER_KEY=%s\n' "$(openssl rand -hex 32)" >> data/profiles/support/.env
+mkdir -p data/support && own data/support data/profiles/support/.env
+# mijozlar navbati (Redis) paroli: shu serverdagi boshqa dasturlar o'qiy olmasin
+grep -q '^REDIS_PASSWORD=.' .env.support 2>/dev/null \
+    || (umask 077 && printf 'REDIS_PASSWORD=%s\n' "$(openssl rand -hex 24)" >> .env.support)
+
 # --- 7. Standart (bundled) skill'lar: ishchilarda faqat keraklilari qoladi, qolgani zaxiraga, qayta qo'shilmaydi -----
 say "Standart skill'lar"
 prune() {   # $1 = profil, $2 = qoladigan skill'lar (bo'shliq bilan)
@@ -186,6 +213,7 @@ prune analitik "research/competitor-news-monitor research/grounded-citations web
 prune copywriter "creative/humanizer"
 prune designer ""
 prune targetolog ""
+prune support ""
 
 # --- 8. Pluginlar va SOUL ------------------------------------------------------------------------------------------
 say "Pluginlar va SOUL"
@@ -203,7 +231,7 @@ python3 profiles/render_souls.py
 # Tizim xabarlari o'zbekcha (to'xtash/yonish, yangi suhbat, tasdiq tugmalari, xatolar): locales/uz.yaml;
 # ovozli xabar matni chatga qaytarib yozilmaydi (stt.echo_transcripts false); "💾 Self-improvement review: …"
 # xabarlari chiqmaydi (display.memory_notifications off — xotira va skill'lar baribir jimgina yangilanadi)
-for p in default analitik content-maker copywriter designer targetolog; do
+for p in default analitik content-maker copywriter designer targetolog support; do
     home=data/profiles/$p; [ "$p" = default ] && home=data
     mkdir -p "$home/locales" && cp locales/uz.yaml "$home/locales/uz.yaml"
     HP="$H"; [ "$p" = default ] || HP="$H -p $p"

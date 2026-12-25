@@ -1,0 +1,36 @@
+[Unit]
+Description=Orient Rent Car Django backend (gunicorn)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=rentcar
+Group=rentcar
+WorkingDirectory=/srv/rentcar/app
+EnvironmentFile=/srv/rentcar/.env
+ExecStart=/srv/rentcar/venv/bin/gunicorn config.wsgi:application \
+    --bind 127.0.0.1:8001 \
+    --workers 3 \
+    --worker-class gthread \
+    --threads 8 \
+    --timeout 120 \
+    --access-logfile - \
+    --error-logfile -
+Restart=always
+RestartSec=3
+
+# Xavfsizlik: servis faqat o'qiydi, hech narsa yozmaydi
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

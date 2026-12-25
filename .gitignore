@@ -7,3 +7,17 @@ knowledge/*/inbox/
 
 .env.bak*
 *.bak-*
+
+# Panel (Django backend + React frontend)
+*.py[cod]
+.venv/
+venv/
+backend/db.sqlite3
+backend/staticfiles/
+backend/.env
+.env.support
+frontend/node_modules/
+frontend/*.tsbuildinfo
+backend/panel/static/panel/
+# Kalitlar vaqtincha yozilgan fayllar
+newenv*.txt

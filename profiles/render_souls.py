@@ -25,7 +25,10 @@ TARGETS = {"marketolog": DATA / "SOUL.md",
            "content-maker": DATA / "profiles" / "content-maker" / "SOUL.md",
            "copywriter": DATA / "profiles" / "copywriter" / "SOUL.md",
            "designer": DATA / "profiles" / "designer" / "SOUL.md",
-           "targetolog": DATA / "profiles" / "targetolog" / "SOUL.md"}
+           "targetolog": DATA / "profiles" / "targetolog" / "SOUL.md",
+           "support": DATA / "profiles" / "support" / "SOUL.md"}           # answers the firm's customers (support/)
+SUPPORT_NO_FACTS = ("Nothing beyond the guide is written about the firm (data/client/support.md): what is in neither, "
+                    "do not invent — say a manager will answer it.")
 NO_CLIENT = ("No default client is set yet. Before the first job, ask the user in one message for the client's "
              "profile — what they sell, to whom (audience and its pains), the tone, what is off-limits, their "
              "Instagram account — and save it as a `client_brief` note (`content_note_save`); until then don't "
@@ -105,8 +108,15 @@ def video_bot() -> str:
     return bot or "(the team's separate video bot — ask the user for its link)"
 
 
+def humanizer() -> str:
+    """The support agent's writing skill (skills/support/humanizer/SKILL.md) without its header: it is part of the SOUL,
+    so every answer is written by it, with no extra call to open a skill."""
+    text = (ROOT / "skills" / "support" / "humanizer" / "SKILL.md").read_text(encoding="utf-8")
+    return re.sub(r"\A---\n.*?\n---\s*(# [^\n]*\n+)?", "", text, flags=re.S).strip()
+
+
 def variables(profile: str) -> dict:
-    extra = {"OWN_BOTS": own_bots()} if profile == "marketolog" else {}
+    extra = {"OWN_BOTS": own_bots()} if profile == "marketolog" else {"HUMANIZER": humanizer()} if profile == "support" else {}
     return {"IMAGE_GENERATOR": image_generator(), "VIDEO_BOT": video_bot(), **client_variables(profile), **extra}
 
 
@@ -158,7 +168,10 @@ def client_variables(profile: str) -> dict:
 
 def render(profile: str) -> str:
     text = (ROOT / "profiles" / profile / "SOUL.md").read_text(encoding="utf-8")
-    for key, value in variables(profile).items():
+    values = variables(profile)
+    if profile == "support" and values.get("CLIENT_PROFILE", "").startswith(NO_CLIENT[:40]):
+        values["CLIENT_PROFILE"] = SUPPORT_NO_FACTS
+    for key, value in values.items():
         text = text.replace("{{" + key + "}}", value)
     if "{{" in text:
         sys.exit(f"{profile}: unknown placeholder left in SOUL.md")

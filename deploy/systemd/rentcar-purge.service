@@ -1,0 +1,9 @@
+[Unit]
+Description=Orient Rent Car: 30 kundan eski xom webhook hodisalarini tozalash
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=rentcar
+Group=rentcar
+ExecStart=/srv/rentcar/manage purge_webhook_events --days 30

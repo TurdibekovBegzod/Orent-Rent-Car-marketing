@@ -1,0 +1,10 @@
+[Unit]
+Description=Orient Rent Car: Meta lid-formalaridagi yangi lidlarni o'qish
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=rentcar
+Group=rentcar
+TimeoutStartSec=600
+ExecStart=/srv/rentcar/manage sync_leads

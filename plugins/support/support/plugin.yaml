@@ -1,0 +1,8 @@
+name: support
+version: 1.0.0
+description: Firmaga Telegram akkauntdan va Instagram Direct'dan yozganlarga javob beradigan agent uchun — faqat firma yo'riqnomasi aytgan funksiyalar. lid_yuborish, lid_yangilash (lid kartasi menejerlarga), operatorga_otkazish (suhbatga odam chaqirish). Ish panelda bajariladi.
+author: Marketolog
+provides_tools:
+  - lid_yuborish
+  - lid_yangilash
+  - operatorga_otkazish

@@ -18,15 +18,21 @@ from .documents import schemas as document_schemas, tools as document_tools
 from .library import books, lessons, schemas as library_schemas
 from .social_media import instagram, schemas as social_schemas
 
-from .common import context_limit, progress, start, team_chat, textfix, uz_ui
+from .common import context_limit, panel_gate, progress, start, team_chat, textfix, uz_ui, voice
 
 
 def register(ctx):
     uz_ui.apply()   # "(Recommended)" → "(Tavsiya)", lone photo → Uzbek caption
     ctx.register_hook("transform_llm_output", textfix.transform_llm_output)   # repairs slipped Cyrillic words
     ctx.register_hook("post_api_request", context_limit.post_api_request)   # context tokens per chat session
-    ctx.register_hook("pre_gateway_dispatch", start.pre_gateway_dispatch)   # /start → greeting + new chat
-    ctx.register_hook("pre_gateway_dispatch", context_limit.pre_gateway_dispatch)   # limit reached → /new
+    ctx.register_hook("pre_transcription", voice.pre_transcription)   # a voice message: the client's language named
+    # the client's panel decides who is answered (its Bot users page), at every message; the answers go there too
+    ctx.register_hook("pre_gateway_dispatch", panel_gate.pre_gateway_dispatch)
+    ctx.register_hook("pre_gateway_dispatch", panel_gate.behind(start.pre_gateway_dispatch))   # /start → greeting + new chat
+    ctx.register_hook("pre_gateway_dispatch", panel_gate.behind(context_limit.pre_gateway_dispatch))   # limit reached → /new
+    ctx.register_hook("pre_llm_call", panel_gate.pre_llm_call)
+    ctx.register_hook("post_api_request", panel_gate.post_api_request)
+    ctx.register_hook("post_llm_call", panel_gate.post_llm_call)
     ctx.register_tool(name="team_post", toolset="team",   # talk in the team group (Kanban)
                       schema=team_chat.TEAM_POST, handler=team_chat.team_post)
     ctx.register_hook("pre_tool_call", progress.pre_tool_call)   # live progress lines for the user's chat (Kanban)

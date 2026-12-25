@@ -35,12 +35,97 @@ services:
       TELEGRAM_API_HASH: ${TELEGRAM_API_HASH}
     volumes:
       - tgapi:/var/lib/telegram-bot-api
+    # Faqat shu server ichida: mijoz paneli ham bot bilan shu server orqali gaplashadi (TELEGRAM_API_URL)
+    ports:
+      - "127.0.0.1:8081:8081"
     networks:
       - marketolog-net
     mem_limit: 512m
 
+  # Support: kompaniyaga yozgan mijozlarga Hermes'ning support profili javob beradi. To'rt qism:
+  #   redis      — navbat: javob kutayotgan suhbatlar, tayyor javoblar, chegaralar (diskka yoziladi, tashqariga ochilmagan)
+  #   worker     — Celery worker'lar: javobni Hermes'ga yozdiradi, bir vaqtda SUPPORT_WORKERS ta (support/tasks.py) —
+  #                bir mijozning javobi boshqasini kutdirmaydi
+  #   instagram  — Instagram Direct: kimga javob kerakligini paneldan so'rab, navbatga qo'yadi (instagram.py)
+  #   support    — kompaniyaning Telegram akkaunti (Telethon): xabarni navbatga qo'yadi, tayyor javobni yuboradi (bridge.py)
+  # Instagram: docker compose --profile support up -d redis worker instagram. Telegram akkaunt ham kerak bo'lsa, avval
+  # bir marta: docker compose run --rm support python /app/login.py, keyin: docker compose --profile support up -d.
+  # Navbat holati: docker exec marketolog-worker python /app/store.py
+  redis:
+    image: redis:7.4-alpine
+    container_name: marketolog-redis
+    restart: unless-stopped
+    profiles: ["support"]
+    # parol: .env.support dagi REDIS_PASSWORD (install.sh yaratadi). .env da emas: u Hermes'ga ham beriladi
+    env_file: &support-secrets
+      - path: .env.support
+        required: false
+    command: ["sh", "-c", "exec redis-server --appendonly yes --appendfsync everysec --maxmemory 400mb --maxmemory-policy noeviction --requirepass \"$${REDIS_PASSWORD:?not in .env.support}\""]
+    volumes:
+      - redis:/data
+    networks:
+      - marketolog-net
+    mem_limit: 512m
+
+  worker:
+    build: ./support
+    image: marketolog-support
+    container_name: marketolog-worker
+    restart: unless-stopped
+    profiles: ["support"]
+    depends_on: [redis]
+    user: "${HERMES_UID:-1000}:${HERMES_UID:-1000}"
+    network_mode: "service:hermes"
+    # Hermes hamma profil uchun bir vaqtda 10 ta suhbat oladi: 8 tasi mijozlarga, qolgani jamoaga
+    command: ["celery", "-A", "tasks", "worker", "--pool", "threads", "--concurrency", "${SUPPORT_WORKERS:-8}",
+              "--loglevel", "WARNING", "--without-gossip", "--without-mingle"]
+    stop_grace_period: 90s
+    env_file: *support-secrets
+    environment: &support-env
+      HOME: /tmp
+    volumes:
+      - ./data:/opt/data
+    mem_limit: 768m
+
+  support:
+    build: ./support
+    image: marketolog-support
+    container_name: marketolog-support
+    restart: unless-stopped
+    profiles: ["support"]
+    depends_on: [redis]
+    user: "${HERMES_UID:-1000}:${HERMES_UID:-1000}"
+    network_mode: "service:hermes"
+    stop_grace_period: 30s
+    env_file: *support-secrets
+    environment:
+      <<: *support-env
+      TELEGRAM_API_ID: ${TELEGRAM_API_ID}
+      TELEGRAM_API_HASH: ${TELEGRAM_API_HASH}
+    volumes:
+      - ./data:/opt/data
+    mem_limit: 512m
+
+  instagram:
+    build: ./support
+    image: marketolog-support
+    container_name: marketolog-instagram
+    restart: unless-stopped
+    profiles: ["support"]
+    depends_on: [redis]
+    user: "${HERMES_UID:-1000}:${HERMES_UID:-1000}"
+    network_mode: "service:hermes"
+    init: true
+    command: ["python", "-u", "/app/instagram.py"]
+    env_file: *support-secrets
+    environment: *support-env
+    volumes:
+      - ./data:/opt/data
+    mem_limit: 256m
+
 volumes:
   tgapi:
+  redis:
 
 networks:
   marketolog-net:

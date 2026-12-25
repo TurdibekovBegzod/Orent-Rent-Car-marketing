@@ -16,6 +16,12 @@ generator** (the designer works with colours, type, the logo and the client's ph
 asked, giving a prompt); **no Gemini anywhere** (no key, no code — `book_ingest` and the Gemini audio/video analysis were
 removed; `video_study` is Gemini-free); **YouTube videos are never watched** (`video_watch` / `video_study` refuse YouTube;
 Instagram, TikTok and files are watched; YouTube search/numbers stay); voice (STT and TTS) is ElevenLabs.
+Owner's decision (2026-12-24): **speech to text goes through OpenRouter** when `OPENROUTER_API_KEY` is in `data/.env`
+(`elevenlabs/scribe-v3` on OpenRouter's `/audio/transcriptions`: voice messages to the bots and the speech in
+`video_watch`; `apply-env.sh` sets `stt.provider openai` with OpenRouter's URL on every profile). A voice message to a bot is
+transcribed with the client's language named (`common/voice.py`, `STT_LANGUAGE`, default `uz`): unhinted, a 2-second
+Uzbek note came back as Korean; video speech stays auto-detected. TTS stays ElevenLabs;
+the agents' model stays the Claude subscription — OpenRouter is not a model provider here.
 
 ## Fresh install on a new server
 Follow README "Yangi serverga o'rnatish": `.env` and `data/.env` from the examples (ask the user for the keys —
@@ -53,6 +59,19 @@ SSH with its own deploy key (GitHub → Settings → Deploy keys).
   reaches a live chat only after `/new` — `context_limit.py` renews a chat older than its SOUL.md on the next message
   (not while a Kanban job of that chat runs). Test SOUL changes with fresh one-shot sessions. `CHAT_CONTEXT_LIMIT`
   makes every bot stop at the limit and ask for `/new`.
+- **The panel** (`backend/` Django + `frontend/` React, ported one to one from Advokatura on 2026-12-25; `deploy/deploy.sh`
+  installs it on the host as `/srv/rentcar`, gunicorn 127.0.0.1:8001, PostgreSQL, systemd `rentcar.service`): owner
+  login, Marketing → Connections (the Meta app, the Telegram bot, OpenRouter, the brands — kept sealed in its database,
+  not in `.env`), Messages (Instagram Direct and comments from Meta's webhook, nginx `/webhook/instagram` →
+  `/api/instagram/webhook/`), the guide (yo'riqnoma) and the seller's switches, test mode and answer delay. Bitrix24 is
+  not used here (the owner, 2026-12-25): its card and timer are left out, its code stays unconnected, leads go to Telegram.
+  Advokatura's own data (its database, guide, conversations) is never copied here.
+- **support** (a seventh profile, `profiles/support`, `plugins/support`, `skills/support`): answers the company's
+  customers in Instagram Direct (and on its own Telegram account, if `support/login.py` was run) by the guide kept in
+  the panel. `support/` is its bridge (compose profile `support`: redis, Celery `worker` — several customers at once —,
+  `instagram`, `support`). The lead card (`backend/instagram/tga_lead.py`: avtomobil, ijara_sanasi, ijara_muddati,
+  byudjet, olish_joyi, hujjatlar; marks ehtiyoj, tolov, hujjat, tezlik, qaror) is read by the panel's model
+  (OpenRouter card). The rows are customers' personal messages: never print them.
 - `locales/uz.yaml` — Uzbek wording of Hermes' chat-facing system messages (`display.language: uz` on every profile;
   `apply-env.sh` copies it into each profile home). Never translate agent-facing keys (`gateway.kanban.wake.*`).
 - The analitik's sections are skills in `skills/analitik/<section>/`; a new section = a new skill + a row in its SOUL's
@@ -90,4 +109,4 @@ SSH with its own deploy key (GitHub → Settings → Deploy keys).
   `plugins/shared/ads/boost.py` — keep both). Never run `ads_boost_prepare`, `ads_pause` or `ads_activate` against the
   live account in tests without asking; test the ads code offline with a fake `api.call`.
 - Paid services: the Claude subscription (every agent's model), Apify (other Instagram accounts, YouTube search, Meta Ad
-  Library), ElevenLabs.
+  Library), ElevenLabs (TTS), OpenRouter (speech to text).

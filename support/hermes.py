@@ -1,0 +1,194 @@
+"""Calls the support processes share: the firm's panel, Hermes' `support` profile, voice to text."""
+
+import json
+import logging
+import os
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import store
+
+DATA = Path(os.environ.get("SUPPORT_DIR", "/opt/data/support"))
+INBOX = DATA / "inbox"
+API = os.environ.get("HERMES_API", "http://127.0.0.1:8642").rstrip("/")
+PROFILE = os.environ.get("SUPPORT_PROFILE", "support")
+KEYS = {"tg": "tg-firm", "ig": "ig-firm"}   # a conversation's key: <KEY>-<person>; the plugin's tools act by it
+ANSWER_TIMEOUT = 240
+MAX_PHOTO = 8 * 1024 * 1024
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s support: %(message)s")
+log = logging.getLogger("support")
+
+
+def env(key: str, file: str = "/opt/data/.env") -> str:
+    """The value from the environment, else from a Hermes .env file (keys live there, not in compose): the team's
+    data/.env by default; the API key is the support profile's own (Hermes checks /p/<profile>/ calls against it)."""
+    value = os.environ.get(key, "")
+    if value:
+        return value
+    try:
+        for line in Path(file).read_text(encoding="utf-8").splitlines():
+            k, sep, v = line.partition("=")
+            if sep and k.strip() == key:
+                return v.strip().strip("'\"")
+    except OSError:
+        pass
+    return ""
+
+
+def _post_json(url: str, body: dict, headers: dict, timeout: float) -> tuple:
+    """(the JSON answer, its headers)."""
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Content-Type": "application/json", **headers})
+    with urllib.request.urlopen(req, timeout=timeout) as r:      # noqa: S310 — Hermes on localhost
+        return json.loads(r.read() or b"{}"), dict(r.headers)
+
+
+def panel(method: str, path: str, body: dict = None, params: dict = None, timeout: float = 15):
+    """One call to the firm's panel (/api/hermes/tga/...): its JSON answer, or None when it did not answer."""
+    url, key = env("PANEL_URL").rstrip("/"), env("PANEL_KEY")
+    if not (url and key):
+        return None
+    full = f"{url}/api/hermes/tga/{path}" + ("?" + urllib.parse.urlencode(params) if params else "")
+    req = urllib.request.Request(full, method=method, headers={"Authorization": f"Bearer {key}",
+                                                               "Content-Type": "application/json"},
+                                 data=json.dumps(body).encode() if body is not None else None)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 — the firm's own panel
+            got = json.loads(r.read() or b"{}")
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        log.warning("panel did not answer %s (%s)", path, type(exc).__name__)
+        return None
+    return got if isinstance(got, dict) and got.get("ok") else None
+
+
+DAYS = ("dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba", "yakshanba")
+
+
+NO_PROMISE = "«mutaxassis bog'lanadi», «aloqaga chiqadi», «ma'lumotlaringiz yetkazildi» dema"
+
+
+def lead_line(lead: dict | None) -> str:
+    """What happened to the lead before this answer, for the AI: only what the panel confirmed — and what is still
+    needed to call the customer back. Their full name and phone are asked for until they are given (the owner,
+    2026-12-24: without them nobody can call, and no deal is made): the phone once the matter is known, the name from
+    the start. A panel from before that says less: then nothing is asked for here."""
+    lead = lead or {"told": "failed"}
+    phone = bool(lead.get("phone"))
+    named = lead["full_name"] if "full_name" in lead else True       # an older panel: the name is not this line's
+    handed = lead["ready"] if "ready" in lead else True              # … and "sent" was all it said
+    at = lead.get("told_at") or "hozir"
+    if str(lead.get("told")) == "sent" and handed:
+        told = (f"lid_yuborish va operatorga_otkazish BAJARILDI: mijoz ma'lumoti menejerlarga yetkazilgan ({at}). "
+                "Menejer uni o'qigan-o'qimagani noma'lum.")
+    elif str(lead.get("told")) == "sent":
+        told = (f"menejerlar bu suhbatdan xabardor qilingan ({at}), lekin lid hali TO'LIQ EMAS va CRM'ga yozilmagan: "
+                "bog'lanish uchun ma'lumot yetishmaydi.")
+    elif str(lead.get("told")) == "none":
+        told = "menejerga hali xabar yuborilmagan."
+    else:
+        told = "lid_yuborish XATO qaytardi: menejerga xabar YUBORILMADI."
+    out = f"[Tizim: {told}]"
+    want = []
+    if lead.get("lead") is not False:                                # not a legal matter: nothing to call back about
+        if not named:
+            want.append("familiyasi (ismini aytgan, familiyasini emas)" if lead.get("name") else
+                        "to'liq ism-familiyasi (o'zi yozgani; profildagi nom hisobga olinmaydi)")
+        if not phone and lead.get("matter"):
+            want.append("telefon raqami")
+    if want:
+        again = max(int(lead.get("asked") or 0), int(lead.get("asked_name") or 0)) >= 2
+        out += (f"\n[Tizim: mijozning {' va '.join(want)} yo'q. Ularsiz menejer bog'lana olmaydi va lid CRM'ga "
+                f"yozilmaydi. Shu javobda so'ra: bog'lanish uchun {' va '.join(w.split(' (')[0] for w in want)}ni yozib "
+                "qoldirsin." + (" Avval ham so'ralgan: bosim qilmay, bitta qisqa jumlada qayta so'ra." if again else "")
+                + (f" Olmaguningcha {NO_PROMISE}." if not phone else "") + "]")
+    elif not phone and "matter" in lead and lead.get("lead") is not False:
+        out += f"\n[Tizim: mijozning telefon raqami hali yo'q: uni olmaguningcha {NO_PROMISE}.]"
+    if phone:
+        out += "\n[Tizim: mijoz telefon raqamini bergan, qayta so'rama.]"
+    elif "matter" not in lead and int(lead.get("asked") or 0) >= 2:
+        out += f"\n[Tizim: telefon raqami {lead['asked']} marta so'ralgan, bu javobda so'rama.]"
+    if int(lead.get("given") or 0) >= 1:
+        out += f"\n[Tizim: firma raqami {lead['given']} marta yozilgan. Mijoz so'ramasa, qayta yozma.]"
+    return out
+
+
+WROTE = {"customer": "Mijoz", "staff": "Firma xodimi", "seller": "Sen (virtual yordamchi)"}
+MISSED_HEAD = ("[Tizim: quyida shu suhbatning sen ko'rmagan yoki eslamaydigan oldingi qismi: mijoz bilan firma xodimi "
+               "o'zi yozishgan bo'lishi mumkin. Avval shuni o'qib, suhbat nima haqida ketayotganini tushun va uni shu "
+               "joyidan davom ettir. Mijoz bilan allaqachon gaplashilgan bo'lsa: qayta salomlashma, o'zingni qayta "
+               "tanishtirma, mijoz aytgan yoki xodim so'ragan narsani qayta so'rama, xodim aytganiga zid gapirma, "
+               "xodim va'da qilgan ishni bajarilgan dema.]")
+MISSED_FOOT = "[Tizim: ko'rmagan qisming tugadi. Quyida mijozning hali javob berilmagan xabarlari: shularga javob yoz.]"
+HELD = ("[Tizim: mijoz yozishda davom etgani uchun oldingi javobing YUBORILMADI, mijoz uni ko'rmadi. Quyida uning "
+        "keyingi xabarlari. Endi hammasiga BITTA javob yoz: yuborilmagan javobingdagi kerakli gapni (salomlashuv, "
+        "savol) shu javobga qo'sh, lekin hech narsani ikki marta yozma.]")
+
+
+def missed_part(rows) -> dict | None:
+    """What was written in the conversation without the AI (the panel's seller.missed), as one text part for the model
+    to read before the person's new messages; None when there is nothing."""
+    lines = [f"[{r.get('at') or ''}] {WROTE.get(str(r.get('who')), 'Mijoz')}: {str(r.get('text') or '').strip()}"
+             for r in rows or [] if isinstance(r, dict) and str(r.get("text") or "").strip()]
+    return {"type": "text", "text": "\n".join([MISSED_HEAD, *lines, MISSED_FOOT])} if lines else None
+
+
+def fresh(channel: str, who: int) -> bool:
+    """Whether the conversation's Hermes transcript is new: the AI remembers nothing of this person."""
+    return not store.session(f"{KEYS[channel]}-{who}")
+
+
+def system_message(guide: str, lead: dict | None = None) -> str:
+    """The firm's guide word for word, the time now (its working hours need it) and what happened to the lead."""
+    now = datetime.now(ZoneInfo("Asia/Tashkent"))
+    return f"{guide}\n\n[Tizim: hozir {DAYS[now.weekday()]}, {now:%Y-%m-%d %H:%M}, Toshkent vaqti]\n{lead_line(lead)}".strip()
+
+
+def ask_hermes(channel: str, who: int, content, guide: str = "", lead: dict | None = None) -> str:
+    """One turn of the person's conversation with the support profile; the answer text ('' when none)."""
+    key = env("SUPPORT_API_KEY") or env("API_SERVER_KEY", f"/opt/data/profiles/{PROFILE}/.env")
+    conversation = f"{KEYS[channel]}-{who}"
+    headers = {"Authorization": f"Bearer {key}", "X-Hermes-Session-Key": conversation}
+    # always our own id: without one Hermes makes it from the first words, so two people who open alike share a chat
+    session = store.session(conversation) or f"{conversation}-{uuid.uuid4().hex}"
+    headers["X-Hermes-Session-Id"] = session
+    got, answer_headers = _post_json(f"{API}/p/{PROFILE}/v1/chat/completions",
+                                     {"model": "hermes", "messages": [{"role": "system", "content": system_message(guide, lead)},
+                                                                      {"role": "user", "content": content}],
+                                      "stream": False}, headers, ANSWER_TIMEOUT)
+    store.keep_session(conversation, answer_headers.get("X-Hermes-Session-Id") or session)
+    try:
+        return str(got["choices"][0]["message"]["content"] or "").strip()
+    except (KeyError, IndexError, TypeError):
+        log.warning("Hermes gave no answer: %s", str(got)[:300])
+        return ""
+
+
+def transcribe(path: Path) -> str:
+    """A voice message as text, through the OpenAI-style STT the team uses ('' when it is not set up or fails)."""
+    base, key = env("STT_OPENAI_BASE_URL").rstrip("/"), env("VOICE_TOOLS_OPENAI_KEY")
+    if not (base and key):
+        return ""
+    boundary = "----support" + os.urandom(8).hex()
+    model = env("STT_OPENAI_MODEL") or "gpt-4o-transcribe"
+    prompt = "O‘zbek tilida, lotin yozuvida yoki rus tilida."
+    parts = []
+    for name, value in (("model", model), ("prompt", prompt)):
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
+    parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{path.name}"\r\n'
+                 f"Content-Type: application/octet-stream\r\n\r\n".encode() + path.read_bytes() + b"\r\n")
+    parts.append(f"--{boundary}--\r\n".encode())
+    req = urllib.request.Request(f"{base}/audio/transcriptions", data=b"".join(parts), method="POST",
+                                 headers={"Authorization": f"Bearer {key}",
+                                          "Content-Type": f"multipart/form-data; boundary={boundary}"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:      # noqa: S310
+            return str(json.loads(r.read() or b"{}").get("text") or "").strip()
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        log.warning("voice not transcribed: %s", type(exc).__name__)
+        return ""

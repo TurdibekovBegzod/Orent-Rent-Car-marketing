@@ -285,9 +285,9 @@ def _put_transcript(result: dict, speech: dict, work: Path, prefix: str = "") ->
     error = str(speech.get("error") or "").lower()
     if any(w in error for w in ("quota", "credits", "insufficient", "payment", "402")):
         result["transcript_note"] = (
-            "The voice was NOT heard: the speech-to-text balance (ElevenLabs) is used up. Read the on-screen text "
-            "from the frames, never guess what was said, and tell the user once that the voice wasn't heard because "
-            "the ElevenLabs balance needs a top-up.")
+            "The voice was NOT heard: the speech-to-text balance is used up (OpenRouter when data/.env has "
+            "OPENROUTER_API_KEY, otherwise ElevenLabs). Read the on-screen text from the frames, never guess what "
+            "was said, and tell the user once that the voice wasn't heard because that balance needs a top-up.")
 
 
 # --- watching -----------------------------------------------------------------

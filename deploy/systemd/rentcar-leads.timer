@@ -1,0 +1,9 @@
+[Unit]
+Description=Orient Rent Car: har 10 daqiqada Meta lidlari
+
+[Timer]
+OnActiveSec=120
+OnUnitInactiveSec=600
+
+[Install]
+WantedBy=timers.target
