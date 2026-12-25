@@ -45,13 +45,20 @@ SCHEMAS = [
      "description": "Hozir ishlab turgan avtomobillarni kompaniyaning o'z bazasidan qidiradi: model, klass, bir kunlik narx "
                     "va garov (so'mda), yili, o'rindiqlar, uzatma, kunlik km chegarasi. Mijoz mashina, narx, klass yoki "
                     "byudjet haqida so'rasa, javobdan OLDIN shuni chaqir: model va narxni faqat shundan ayt, hech qachon "
-                    "o'ylab topma. Hamma maydon ixtiyoriy; berilganlarining hammasi birga qo'llanadi. Mashina bo'sh yoki "
+                    "o'ylab topma. Rang, yoqilg'i (elektr, gibrid) yoki o'rindiq soni so'ralsa, o'sha maydon bilan qidir: "
+                    "ro'yxat qisqartirib beriladi, undan o'zing saralama. Hamma maydon ixtiyoriy; berilganlarining hammasi "
+                    "birga qo'llanadi. Mashina bo'sh yoki "
                     "bandligini u aytmaydi: buni menejer tasdiqlaydi.",
      "parameters": {"type": "object", "properties": {
          "klass": {"type": "string", "enum": ["Ekonom", "Komfort", "Biznes", "Premium"], "description": "Mijoz aytgan daraja"},
          "nom": {"type": "string", "description": "Marka yoki model nomi yoki uning bir qismi: «Malibu», «BMW», «Gentra»"},
          "narx_dan": {"type": "number", "description": "Bir kunlik narxning quyi chegarasi, so'mda (masalan 500000)"},
-         "narx_gacha": {"type": "number", "description": "Bir kunlik narxning yuqori chegarasi, so'mda (masalan 1500000)"}},
+         "narx_gacha": {"type": "number", "description": "Bir kunlik narxning yuqori chegarasi, so'mda (masalan 1500000). "
+                                                        "Mijoz bitta summa aytsa («3 mln so'mga», «500 mingga nima bor»), "
+                                                        "faqat shuni ber: shu summaga eng yaqinlari birinchi keladi"},
+         "rang": {"type": "string", "description": "Rang: oq, qora, kulrang, kumush, yashil…"},
+         "yoqilgi": {"type": "string", "enum": ["benzin", "dizel", "elektr", "gibrid"], "description": "Yoqilg'i turi"},
+         "orindiq": {"type": "integer", "description": "Kamida nechta o'rindiq kerak (masalan 7 kishi uchun 7)"}},
                     "required": []}},
 ]
 RAW = ("mashina_qidirish",)        # its answer is the list itself, not {holat, izoh}

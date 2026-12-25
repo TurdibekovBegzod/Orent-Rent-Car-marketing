@@ -178,7 +178,7 @@ def _models(cars: List[Mapping[str, Any]]) -> List[Dict[str, Any]]:
         key = _plain(name).replace(" ", "")
         key = next((k for k in out if k == key or (_same_car(k, key) and out[k]["kunlik_narx"] == int(rate))), key)
         m = out.setdefault(key, {"nom": name, "klass": c.get("class") or "", "kunlik_narx": int(rate),
-                                 "garov": None, "ranglar": [], "yil": "", "orindiq": c.get("seats"),
+                                 "garov": None, "ranglar": [], "yil": "", "orindiq": None,
                                  "uzatma": c.get("transmission") or "", "yoqilgi": c.get("fuel") or "",
                                  "kunlik_km": c.get("km_limit"), "eng_kam_kun": c.get("min_days")})
         if m["nom"].isupper() and not name.isupper():           # the spelling a person typed with care is the one shown
@@ -187,9 +187,12 @@ def _models(cars: List[Mapping[str, Any]]) -> List[Dict[str, Any]]:
         m["kunlik_narx"] = min(m["kunlik_narx"], int(rate))
         if isinstance(c.get("deposit"), (int, float)) and c["deposit"] > 0:
             m["garov"] = int(c["deposit"]) if m["garov"] is None else min(m["garov"], int(c["deposit"]))
-        colour = str(c.get("color") or "").strip()
-        if colour and colour.casefold() not in [x.casefold() for x in m["ranglar"]]:
+        colour = str(c.get("color") or "").strip().capitalize()            # «QORA», «qora», «Qora»: one colour
+        if colour and colour not in m["ranglar"]:
             m["ranglar"].append(colour)
+        seats = c.get("seats")
+        if isinstance(seats, int) and 2 <= seats <= 9:                     # «55» on a card is a slip of the hand
+            m["orindiq"] = max(seats, m["orindiq"] or 0)
         years = [y for y in (c.get("year_from"), c.get("year_to"), c.get("year")) if isinstance(y, int)]
         if years:
             was = [int(y) for y in re.findall(r"\d{4}", m["yil"])]
@@ -262,6 +265,20 @@ def _class(value: Any) -> str:
     return ""
 
 
+COLOURS = {"oq": "oq", "bel": "oq", "white": "oq", "qor": "qora", "cher": "qora", "black": "qora", "kul": "kulrang",
+           "ser": "kulrang", "grey": "kulrang", "gray": "kulrang", "kum": "kumush", "silver": "kumush", "yash": "yashil",
+           "zel": "yashil", "green": "yashil", "sal": "salatoviy", "qiz": "qizil", "kras": "qizil", "red": "qizil",
+           "ko k": "ko k", "sin": "ko k", "blue": "ko k", "sar": "sariq", "jel": "sariq", "yellow": "sariq"}
+FUELS = {"elek": "elektr", "elec": "elektr", "tok": "elektr", "gibr": "gibrid", "hybr": "gibrid", "gybr": "gibrid",
+         "benz": "benzin", "petr": "benzin", "gas": "benzin", "diz": "dizel", "dies": "dizel", "soly": "dizel"}
+
+
+def _named(value: Any, table: Mapping[str, str]) -> str:
+    """A colour or a fuel as the fleet writes it («белый», «white», «oq» → oq; «электро», «tok» → elektr), or ""."""
+    said = _plain(value)
+    return next((v for k, v in table.items() if said.startswith(k) or f" {k}" in f" {said}"), "")
+
+
 def _wanted(text: Any) -> List[str]:
     """The words of a name looked for: plain, without the words of a question («bormi», «narxi»), a nickname as the
     fleet writes it."""
@@ -306,6 +323,8 @@ def search(args: Mapping[str, Any]) -> Dict[str, Any]:
         logger.warning("Avtomobillar ro'yxati olinmadi: %s", exc)
         return {"holat": "XATO", "izoh": "Avtomobillar ro'yxati hozir ochilmadi. Model ham, narx ham aytma: menejer aytishini ayt."}
     klass, low, high = _class(args.get("klass")), _sum(args.get("narx_dan")), _sum(args.get("narx_gacha"))
+    colour, fuel = _named(args.get("rang"), COLOURS), _named(args.get("yoqilgi"), FUELS)
+    seats = args.get("orindiq") if isinstance(args.get("orindiq"), int) and 2 <= args.get("orindiq") <= 9 else None
     words = _wanted(args.get("nom"))
     if not klass:                                        # «biznes klass mashina» typed as the name
         klass = _class(args.get("nom"))
@@ -320,16 +339,24 @@ def search(args: Mapping[str, Any]) -> Dict[str, Any]:
     def fits(m: Mapping[str, Any], priced: bool = True, named: bool = True) -> bool:
         if named and series and not _series(series, plain[id(m)]):
             return False                                   # an «S klass» is an S500, not every Mercedes
+        if colour and colour not in [_plain(x) for x in m["ranglar"]]:
+            return False
+        if fuel and not _plain(m["yoqilgi"]).startswith(fuel[:4]):
+            return False
+        if seats and not (m["orindiq"] and m["orindiq"] >= seats):         # a car whose seats nobody wrote is not promised
+            return False
         return ((not klass or m["klass"] == klass) and (not named or all(_has(w, plain[id(m)]) for w in words))
                 and (not priced or ((not low or m["kunlik_narx"] >= low) and (not high or m["kunlik_narx"] <= high))))
 
     found = [m for m in cars if fits(m)]
-    asked = {k: v for k, v in (("klass", klass), ("nom", " ".join(words + ([f"{series} klass"] if series else []))), ("narx_dan", low), ("narx_gacha", high)) if v}
+    if high and not low:                                 # «3 mln so'mga nima bor»: what that sum buys, the dearest first
+        found.sort(key=lambda m: (-m["kunlik_narx"], m["nom"]))
+    asked = {k: v for k, v in (("rang", colour), ("yoqilgi", fuel), ("orindiq", seats), ("klass", klass), ("nom", " ".join(words + ([f"{series} klass"] if series else []))), ("narx_dan", low), ("narx_gacha", high)) if v}
     if found:
         return {"holat": "TOPILDI", "soni": len(found), "mashinalar": found[:SHOWN], "sorov": asked,
                 "izoh": ("Narxlar bir kunga, so'mda; garov alohida. Faqat shu ro'yxatdagini ayt. Bo'sh-bo'shmasligini "
                          "menejer tasdiqlaydi: «bo'sh» dema."
-                         + (f" Jami {len(found)} ta model, bu yerda eng arzon {SHOWN} tasi: mijoz aniqroq aytsa, qayta qidir."
+                         + (f" Jami {len(found)} ta model, bu yerda {'shu summaga eng yaqin' if high and not low else 'eng arzon'} {SHOWN} tasi: mijoz aniqroq aytsa, qayta qidir."
                             if len(found) > SHOWN else ""))}
     near: List[Dict[str, Any]] = []
     why = "Shu shartga mos mashina yo'q."

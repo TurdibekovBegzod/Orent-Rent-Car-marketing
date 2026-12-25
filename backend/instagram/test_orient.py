@@ -73,7 +73,7 @@ class OrientTests(SimpleTestCase):
         self.assertEqual((got["holat"], got["soni"]), ("TOPILDI", 4))                 # the one without a price is left out
         gentra = got["mashinalar"][0]
         self.assertEqual((gentra["nom"], gentra["kunlik_narx"], gentra["garov"], gentra["ranglar"], gentra["yil"]),
-                         ("Chevrolet Gentra", 450000, 2000000, ["oq", "qora"], "2020-2023"))
+                         ("Chevrolet Gentra", 450000, 2000000, ["Oq", "Qora"], "2020-2023"))
         self.assertNotIn("plate", str(got))
 
     def test_by_class_by_name_and_by_price(self):
@@ -103,7 +103,24 @@ class OrientTests(SimpleTestCase):
         self.assertEqual(self.names(klass="VIP"), ("TOPILDI", ["Mercedes-Benz S500"]))
         self.assertEqual(self.names(narx_gacha="500"), ("TOPILDI", ["Chevrolet Gentra"]))      # thousands of so'm
         self.assertEqual(self.names(narx_dan="1,5 млн", narx_gacha="2.5 mln"), ("TOPILDI", ["BMW i5"]))
-        self.assertEqual(self.names(narx_gacha="1.200.000"), ("TOPILDI", ["Chevrolet Gentra", "Chevrolet Malibu"]))
+        self.assertEqual(self.names(narx_gacha="1.200.000"), ("TOPILDI", ["Chevrolet Malibu", "Chevrolet Gentra"]))   # what the sum buys first
+
+    def test_by_colour_fuel_and_seats(self):
+        rows = [{"make": "Chevrolet", "model": "Tracker", "class": "Komfort", "daily_rate": 600000, "color": "Oq", "fuel": "Benzin", "seats": 5},
+                {"make": "Chevrolet", "model": "Tracker", "class": "Komfort", "daily_rate": 600000, "color": "QORA", "fuel": "Benzin", "seats": 55},
+                {"make": "BYD", "model": "Han", "class": "Biznes", "daily_rate": 1400000, "color": "qora", "fuel": "Elektr", "seats": 5},
+                {"make": "BMW", "model": "X7", "class": "Premium", "daily_rate": 4500000, "color": "Qora", "fuel": "Benzin", "seats": 7},
+                {"make": "Kia", "model": "Carnival", "class": "Biznes", "daily_rate": 1300000, "color": "Qora", "fuel": "Dizel"}]
+        with mock.patch.object(orient, "catalog", lambda: orient._models(rows)):
+            self.assertEqual(self.names(rang="oq"), ("TOPILDI", ["Chevrolet Tracker"]))
+            self.assertEqual(self.names(rang="белый"), ("TOPILDI", ["Chevrolet Tracker"]))
+            self.assertEqual(self.names(rang="qizil")[0], "TOPILMADI")
+            self.assertEqual(self.names(yoqilgi="elektr"), ("TOPILDI", ["BYD Han"]))
+            self.assertEqual(self.names(yoqilgi="электро"), ("TOPILDI", ["BYD Han"]))
+            self.assertEqual(self.names(orindiq=7), ("TOPILDI", ["BMW X7"]))             # the Carnival's seats are not written
+            self.assertEqual(self.names(rang="qora", narx_gacha=1500000), ("TOPILDI", ["BYD Han", "Kia Carnival", "Chevrolet Tracker"]))
+            tracker = orient.search({"nom": "tracker"})["mashinalar"][0]
+            self.assertEqual((tracker["ranglar"], tracker["orindiq"]), (["Oq", "Qora"], 5))    # «QORA» and «55» set right
 
     def test_the_car_is_there_but_not_at_that_price_or_class(self):
         got = orient.search({"nom": "malibu", "narx_gacha": 500000})                  # «Malibu 500 mingga bormi?»
@@ -126,7 +143,7 @@ class OrientTests(SimpleTestCase):
         models = orient._models(rows)
         self.assertEqual(sorted(m["nom"] for m in models),
                          ["BYD Champion", "Chevrolet Malibu", "Chevrolet Malibu 2", "Chevrolet Malibu XL", "Lamborghini Urus"])
-        self.assertEqual(next(m for m in models if "Urus" in m["nom"])["ranglar"], ["sariq", "qora"])
+        self.assertEqual(next(m for m in models if "Urus" in m["nom"])["ranglar"], ["Sariq", "Qora"])
 
     def test_the_snapshot_is_read_before_the_account_and_not_when_it_is_old(self):
         import json, tempfile, time
