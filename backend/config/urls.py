@@ -43,8 +43,8 @@ urlpatterns = [
     re_path(r"^api/hermes/tga/(?P<action>message|begin|lead|tool|answer|staff|sent|ig_take|ig_answer)$", marketing_views.hermes_tga, name="hermes-tga"),
     re_path(r"^api/people/(?P<action>\w+)$", marketing_views.bot_users_action, name="people-action"),
     # the panel was at /panel/ before it became the home page: old links and bookmarks still arrive
-    path("panel/", RedirectView.as_view(url="/", query_string=True, permanent=True)),
-    path("panel/login/", RedirectView.as_view(url="/login/", query_string=True, permanent=True)),
+    path("panel/", RedirectView.as_view(url=f"{settings.PANEL_PREFIX}/", query_string=True, permanent=True)),
+    path("panel/login/", RedirectView.as_view(url=f"{settings.PANEL_PREFIX}/login/", query_string=True, permanent=True)),
     # the panel: the home page (/) and its sign-in page (/login/). /privacy and /data-deletion are nginx's static pages.
     path("", include("panel.urls")),
 ]

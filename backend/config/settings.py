@@ -134,7 +134,13 @@ TIME_ZONE = "Asia/Tashkent"
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = "/static/"
+# Panel saytning qayerida turishi ("" — bosh sahifa; "/marketing" — shu yerda: bosh sahifa operatsion markazniki).
+# nginx shu prefiksni olib tashlab uzatadi; Django o'z manzillarini (login, static, admin, cookie) shu bilan yozadi.
+PANEL_PREFIX = "/" + env("PANEL_PREFIX", "").strip("/") if env("PANEL_PREFIX", "").strip("/") else ""
+FORCE_SCRIPT_NAME = PANEL_PREFIX or None
+SESSION_COOKIE_PATH = CSRF_COOKIE_PATH = f"{PANEL_PREFIX}/"
+
+STATIC_URL = f"{PANEL_PREFIX}/static/"
 STATIC_ROOT = Path(env("DJANGO_STATIC_ROOT", str(BASE_DIR / "staticfiles")))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -146,7 +152,7 @@ ADMIN_URL = env("DJANGO_ADMIN_URL", "admin/")
 # Sahifalar CSRF qiymatini X-CSRF-Token sarlavhasida yuboradi (Agentic sahifalari shunday yozilgan).
 CSRF_HEADER_NAME = "HTTP_X_CSRF_TOKEN"
 PANEL_COMPANY = env("PANEL_COMPANY", "Orient Rent Car")
-LOGIN_URL = "/login/"
+LOGIN_URL = f"{PANEL_PREFIX}/login/"
 # Kirgandan keyin sessiya shuncha daqiqa amal qiladi (faollikdan qat'i nazar), keyin login qayta so'raladi:
 # panel/apps.py har kirishda tugash vaqtini qat'iy belgilaydi. Admin (/admin/) ham shunga bo'ysunadi.
 try:

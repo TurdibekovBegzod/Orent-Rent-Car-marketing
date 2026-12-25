@@ -3,6 +3,7 @@
    which only this site's pages can learn. Before the company's first web account exists, the one-time key printed in
    the terminal opens the pages instead: it arrives in the address (#t=…), is kept for this tab only, and goes as a
    header — never a cookie, so another site can neither send it nor read it. */
+import { at } from "./base";
 import { demoAnswer, isReal } from "../demo/server";
 import type { Lang } from "./i18n";
 
@@ -119,7 +120,7 @@ async function send<T>(path: string, init: RequestInit): Promise<T> {
   }
   let res: Response;
   try {
-    res = await fetch(path, init);
+    res = await fetch(at(path), init);
   } catch {
     throw new ApiError("the server did not answer", 0, "network");
   }
@@ -148,7 +149,7 @@ export async function postForFile(path: string, body: unknown): Promise<Blob> {
   }
   let res: Response;
   try {
-    res = await fetch(path, { method: "POST", headers: headers(true), body: JSON.stringify(body ?? {}) });
+    res = await fetch(at(path), { method: "POST", headers: headers(true), body: JSON.stringify(body ?? {}) });
   } catch {
     throw new ApiError("the server did not answer", 0, "network");
   }

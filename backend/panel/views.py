@@ -23,8 +23,8 @@ from django.views.decorators.http import require_GET, require_POST
 
 logger = logging.getLogger(__name__)
 
-PANEL = "/"
-SIGN_IN = "/login/"
+PANEL = f"{settings.PANEL_PREFIX}/"
+SIGN_IN = f"{settings.PANEL_PREFIX}/login/"
 
 # What a staff account may do on the panel (the pages hide what is not here).
 PANEL_PERMISSIONS = [

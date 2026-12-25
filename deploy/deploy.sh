@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 RELEASE="/srv/rentcar/releases/$(date +%Y%m%d%H%M%S)"
 
 echo "==> Panel frontend build (frontend/ -> backend/panel/static/panel)"
-( cd frontend && npm ci --no-audit --no-fund && npm run build )
+( cd frontend && npm ci --no-audit --no-fund && PANEL_PREFIX=marketing npm run build )
 test -f backend/panel/static/panel/monitor.html
 
 echo "==> Kod yuklanmoqda: $HOST:$RELEASE"

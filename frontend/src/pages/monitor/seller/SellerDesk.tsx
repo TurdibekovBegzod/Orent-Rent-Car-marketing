@@ -6,6 +6,7 @@
    conversation are read again every 4 seconds while the page is shown. The Status tab, the handoffs' list, the leads'
    status tabs (the owner, 2026-11-17) and the Demand tab (2026-11-21) were taken away. */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { at } from "../../../lib/base";
 import { ApiError } from "../../../lib/api";
 import { fill } from "../../../lib/i18n";
 import { Icon } from "../../../components/Icon";
@@ -723,7 +724,7 @@ function eventText(s: SellerTexts, e: Event): string {
 function whereTag(s: SellerTexts, m: Line): ReactNode {
   if (m.kind === "comment" || m.kind === "comment_reply") {
     return (
-      <a className="sd-tag cm" href={`/api/seller/post/${m.id}`} target="_blank" rel="noopener noreferrer" title={s.postOpen}>
+      <a className="sd-tag cm" href={at(`/api/seller/post/${m.id}`)} target="_blank" rel="noopener noreferrer" title={s.postOpen}>
         {m.kind === "comment" ? s.tagComment : s.tagCommentReply}
       </a>
     );
@@ -744,7 +745,7 @@ const PHOTO_KINDS = ["photo", "image", "sticker"];
 
 /** The page's address of a line's n-th file. */
 function mediaSrc(id: number, n: number): string {
-  return `/api/seller/media/${id}/${n}`;
+  return at(`/api/seller/media/${id}/${n}`);
 }
 
 function Media({ m, s, onOpen }: { m: Line; s: SellerTexts; onOpen?: (src: string) => void }) {

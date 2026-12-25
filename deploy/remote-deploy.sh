@@ -12,6 +12,7 @@ SITE_CONF=/etc/nginx/sites-available/$DOMAIN
 SNIPPET=/etc/nginx/snippets/rentcar-django.conf
 PG_CLUSTER=rentcar
 PG_PORT=5433
+PANEL_PREFIX=marketing
 
 log() { printf '\n==> %s\n' "$*"; }
 cd /
@@ -60,6 +61,16 @@ EOF
   umask 022
 fi
 grep -q '^POSTGRES_PORT=' "$ROOT/.env" || echo "POSTGRES_PORT=$PG_PORT" >> "$ROOT/.env"
+# Panel saytning /marketing/ qismida turadi (bosh sahifa — operatsion markaz): Django o'z manzillarini shu bilan yozadi,
+# webhook va maxfiylik manzillari ham shundan olinadi. Qiymat boshida / siz yoziladi.
+grep -q '^PANEL_PREFIX=' "$ROOT/.env" || echo "PANEL_PREFIX=$PANEL_PREFIX" >> "$ROOT/.env"
+if grep -q '^PUBLIC_URL=' "$ROOT/.env"; then
+  sed -i "s|^PUBLIC_URL=.*|PUBLIC_URL=https://$DOMAIN/$PANEL_PREFIX|" "$ROOT/.env"
+else
+  echo "PUBLIC_URL=https://$DOMAIN/$PANEL_PREFIX" >> "$ROOT/.env"
+fi
+# maxfiylik sahifasi panel ostida emas, saytning o'zida (/privacy)
+grep -q '^META_LEADFORM_PRIVACY_URL=' "$ROOT/.env" || echo "META_LEADFORM_PRIVACY_URL=https://$DOMAIN/privacy" >> "$ROOT/.env"
 # Meta kalitlari, ID'lari va brendlar .env da emas: panelda kiritiladi va bazada shu kalit bilan shifrlanadi
 # (marketing/vault.py). Bir marta yaratiladi, keyin o'zgartirilmaydi: yo'qolsa yoki almashsa, bazadagilar ochilmaydi.
 if ! grep -q '^FIELD_ENCRYPTION_KEY=.' "$ROOT/.env"; then

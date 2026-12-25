@@ -60,7 +60,10 @@ SSH with its own deploy key (GitHub → Settings → Deploy keys).
   (not while a Kanban job of that chat runs). Test SOUL changes with fresh one-shot sessions. `CHAT_CONTEXT_LIMIT`
   makes every bot stop at the limit and ask for `/new`.
 - **The panel** (`backend/` Django + `frontend/` React, ported one to one from Advokatura on 2026-12-25; `deploy/deploy.sh`
-  installs it on the host as `/srv/rentcar`, gunicorn 127.0.0.1:8001, PostgreSQL, systemd `rentcar.service`): owner
+  installs it on the host as `/srv/rentcar`, gunicorn 127.0.0.1:8001, its own PostgreSQL cluster on port 5433, systemd
+  `rentcar.service`). It lives under **`/marketing/`** of orientrentcar.ceo-ai.uz (`PANEL_PREFIX=marketing`: pages, API,
+  static and admin all start with it; nginx strips the prefix) because the site's home page is the company's operations
+  centre (orient-agent, node 127.0.0.1:8300 — another project, not in this repo; only nginx passes `/` to it). Owner
   login, Marketing → Connections (the Meta app, the Telegram bot, OpenRouter, the brands — kept sealed in its database,
   not in `.env`), Messages (Instagram Direct and comments from Meta's webhook, nginx `/webhook/instagram` →
   `/api/instagram/webhook/`), the guide (yo'riqnoma) and the seller's switches, test mode and answer delay. Bitrix24 is

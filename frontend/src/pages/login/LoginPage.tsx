@@ -1,6 +1,7 @@
 /* Signing in (docs/web-access.md): a web account's user name or e-mail and password; a new password when the one
    given was one-time; and a plain answer when an account may not open a page. There is no sign-up here: the owner's
    account is seeded on the server (./bin/agentco users seed, the end of setup) and the owner adds the others. */
+import { PREFIX } from "../../lib/base";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { PasswordField, TextField } from "../../components/Field";
 import { Icon } from "../../components/Icon";
@@ -201,7 +202,7 @@ export function LoginPage() {
         return (
           <>
             <h1 id="auth-title">{t.deniedTitle}</h1>
-            <p className="auth-lead">{fill(t.deniedLead, { page: t.pages[denied] ?? denied })}</p>
+            <p className="auth-lead">{fill(t.deniedLead, { page: t.pages[denied.startsWith(PREFIX) ? denied.slice(PREFIX.length) : denied] ?? denied })}</p>
             {banner}
             <div className="auth-extra">
               {me && <p className="hint">{fill(t.signedAs, { name: me.name })}</p>}

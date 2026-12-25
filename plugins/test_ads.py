@@ -268,6 +268,15 @@ class Plan(unittest.TestCase):
         self.refuse = "validate"
         self.assertFalse(self.plan().get("success"))
 
+    def test_a_form_question_that_would_be_cut_is_not_planned(self):
+        with mock.patch.object(boost.creative, "lead_access", lambda: (True, "")):
+            long = self.plan(goal="lead_form", retarget=None, form_question="Qaysi byudjet? (" + "300–500 ming / " * 6 + ")")
+            short = self.plan(goal="lead_form", retarget=None, form_question="Qaysi mashina kerak?")
+        self.assertFalse(long.get("success"))
+        self.assertIn("80", long["error"])
+        self.assertFalse(any("leadgen_forms" in path for path, _ in self.made))     # nothing was made for either
+        self.assertTrue(short.get("success"), short)
+
     def test_a_changed_setting_replaces_the_plan(self):
         old = self.plan()["boost_id"]
         new = self.plan(daily_budget=3, replaces=old)

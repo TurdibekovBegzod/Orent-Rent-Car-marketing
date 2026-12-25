@@ -95,7 +95,9 @@ ADS_BOOST_PREPARE = {
                                                 "lead_form"]},
             "link": {"type": "string", "description": "link_clicks only: the full https:// address"},
             "form_question": {"type": "string", "description": "lead_form only: one optional open question after name "
-                                                               "and phone, e.g. \"Sizga qaysi mahsulot kerak?\""},
+                                                               "and phone, at most 80 characters, no list of choices "
+                                                               "(the customer types the answer), e.g. "
+                                                               "\"Sizga qaysi mahsulot kerak?\""},
             "daily_budget": {"type": "number", "description": "Per day, in the ad account's currency (ads_report → "
                                                               "account.currency, usually USD)"},
             "days": {"type": "integer", "description": "How many days it runs, 1-30"},

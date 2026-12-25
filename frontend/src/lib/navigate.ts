@@ -1,6 +1,8 @@
-/** The panel — the site's home page — and its sign-in page (Django serves both: backend/panel). */
-export const PANEL = "/";
-export const SIGN_IN = "/login/";
+import { PREFIX } from "./base";
+
+/** The panel and its sign-in page (Django serves both: backend/panel), under the panel's prefix (base.ts). */
+export const PANEL = `${PREFIX}/`;
+export const SIGN_IN = `${PREFIX}/login/`;
 
 /* Leaving the page — one object, so tests can watch where a page sends the person (jsdom does not navigate). */
 export const navigate = {
@@ -19,7 +21,8 @@ export const navigate = {
  *  page of the site, the sign-in page or another site (no "//host", no backslash, which a browser reads as a slash). */
 export function nextPath(search: string = window.location.search): string {
   const wanted = new URLSearchParams(search).get("next") || PANEL;
-  return /^\/(?:[?#][^\s\\]*)?$/.test(wanted) ? wanted : PANEL;
+  const rest = wanted.startsWith(PANEL) ? wanted.slice(PANEL.length - 1) : "";      // "/…" after the prefix
+  return /^\/(?:[?#][^\s\\]*)?$/.test(rest) ? wanted : PANEL;
 }
 
 /** The sign-in page, then back here. */

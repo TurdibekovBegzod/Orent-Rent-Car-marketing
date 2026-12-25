@@ -824,6 +824,12 @@ def ads_boost_prepare(args: dict, **kwargs) -> str:
             shown, is_video = {"id": media.get("video_id") or media["image_hash"]}, media["kind"] == "video"
         if key in VIDEO_GOALS and not is_video:
             return fail(f"{key} needs a video — a Reels / video post or a video file")
+        question = str(a.get("form_question") or "").strip()
+        if key == "lead_form" and len(question) > creative.FORM_QUESTION_MAX:
+            # it used to be cut silently: the customer saw half a question (the owner's ad, 2026-12-25)
+            return fail(f"form_question is {len(question)} characters; the form shows at most "
+                        f"{creative.FORM_QUESTION_MAX}. Shorten it to one short open question (no list of choices "
+                        "in brackets: the customer types the answer) and prepare again.")
     except api.NotConnected as exc:
         return json.dumps({"success": False, "connected": False, "error": str(exc)}, ensure_ascii=False)
     except (ValueError, LookupError, TimeoutError) as exc:

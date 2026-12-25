@@ -279,11 +279,14 @@ def page_token(page: str) -> str:
     return token
 
 
+FORM_QUESTION_MAX = 80       # the open question of a lead form: longer is refused when the ad is planned (boost.py)
+
+
 def lead_form(page: str, name: str, question: str = "", profile_url: str = "") -> str:
     """A new instant form on the page: full name, phone, and one optional open question → the form id."""
     questions = [{"type": "FULL_NAME"}, {"type": "PHONE"}]
     if question:
-        questions.append({"type": "CUSTOM", "key": "need", "label": question[:80]})
+        questions.append({"type": "CUSTOM", "key": "need", "label": question[:FORM_QUESTION_MAX]})
     params = {"name": name[:100], "questions": questions,
               "privacy_policy": {"url": privacy_url(), "link_text": "Maxfiylik siyosati"},
               "follow_up_action_url": profile_url or privacy_url()}
