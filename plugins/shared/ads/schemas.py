@@ -49,7 +49,8 @@ ADS_REPORT = {
         "(Direct conversations, profile visits, post engagements, leads...) and its cost — against the previous "
         "period of the same length, plus factual flags (fatigue frequency bands, CTR down, CPM up, money spent with "
         "no results, learning phase, review problems). Optional breakdown by age and gender, placement, region or "
-        "country. Also lists the boosts prepared with ads_boost_prepare. Competitors' ads are not here (that is "
+        "country. A row's status ENDED means its switch is still on in Meta but its days are over — it is not "
+        "running and spends nothing: never call it active. Also lists the boosts prepared with ads_boost_prepare. Competitors' ads are not here (that is "
         "meta_ads, the analitik's tool)."
     ),
     "parameters": {

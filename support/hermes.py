@@ -94,6 +94,9 @@ def lead_line(lead: dict | None) -> str:
     else:
         told = "lid_yuborish XATO qaytardi: menejerga xabar YUBORILMADI."
     out = f"[Tizim: {told}]"
+    if str(lead.get("memory") or "").strip():      # the notes kept of the earlier part of this conversation
+        out = (f"[Suhbat eslatmasi — shu mijoz bilan oldingi suhbatdan saqlangan tafsilotlar. Bular aytilgan va "
+               f"kelishilgan narsalar: qayta so'rama, zid gapirma.]\n{str(lead['memory']).strip()}\n[Eslatma tugadi.]\n" + out)
     # A name and a phone make a lead (the owner, 2026-12-25): both are asked for once the customer has said what they
     # want — a car, a class, a date —, never as the first words and not in every answer.
     want = []
@@ -152,6 +155,33 @@ def system_message(guide: str, lead: dict | None = None) -> str:
     return f"{guide}\n\n[Tizim: hozir {DAYS[now.weekday()]}, {now:%Y-%m-%d %H:%M}, Toshkent vaqti]\n{lead_line(lead)}".strip()
 
 
+REMEMBER = ("[Tizim: bu xabar mijozdan emas, javobing mijozga YUBORILMAYDI. Hech qanday funksiya chaqirma. Shu mijoz "
+            "bilan suhbatning ESLATMASINI yangilab yoz.{old}\nYuqoridagi suhbatdan faqat keyin kerak bo'ladigan aniq "
+            "tafsilotlarni qoldir: ismi va telefoni; qaysi mashinalarni so'ragani va qaysi birini tanlagani; sana va "
+            "muddat; byudjet; olish joyi; haydovchi bilanmi yoki o'zi; yoshi, staji, hujjatlari haqida aytgani; unga "
+            "aytilgan narxlar va va'dalar; e'tirozlari; nimaga kelishilgani; javobsiz qolgan savoli; qaysi tilda va "
+            "qanday ohangda yozishi. Yangi ma'lumot eskisini almashtiradi (mashina yoki sana o'zgargan bo'lsa — faqat "
+            "yangisi), eskirmagan eski tafsilot qoladi, hech narsa takrorlanmaydi. Salomlashuv, mayda gap va o'z "
+            "mulohazangni yozma. Ko'pi bilan 12 qator, har biri «Mavzu: tafsilot». Faqat eslatmaning o'zini yoz.]")
+
+
+def remember(channel: str, who: int, guide: str, lead: dict | None, ident: dict) -> bool:
+    """The conversation's notes rewritten by the AI from its transcript (every ROUND messages: the panel says when —
+    `memory_due`), kept on the panel, and the transcript begun anew: the next answer is written from the notes and the
+    last messages, not from a transcript that only grows. True: kept."""
+    old = str((lead or {}).get("memory") or "").strip()
+    asked = REMEMBER.format(old=f"\nAvvalgi eslatma:\n{old}\n" if old else " Avvalgi eslatma yo'q.")
+    notes = ask_hermes(channel, who, [{"type": "text", "text": asked}], guide, {**(lead or {}), "memory": ""})
+    notes = "\n".join(line.strip() for line in notes.splitlines() if line.strip())[:3000]
+    if len(notes) < 20:
+        return False
+    if not panel("POST", "memory", {**ident, "text": notes}, None, 30):
+        return False
+    store.drop_session(f"{KEYS[channel]}-{who}")
+    log.info("%s %s: notes rewritten (%d chars), a clean transcript next", channel, who, len(notes))
+    return True
+
+
 def ask_hermes(channel: str, who: int, content, guide: str = "", lead: dict | None = None) -> str:
     """One turn of the person's conversation with the support profile; the answer text ('' when none)."""
     key = env("SUPPORT_API_KEY") or env("API_SERVER_KEY", f"/opt/data/profiles/{PROFILE}/.env")
@@ -170,6 +200,15 @@ def ask_hermes(channel: str, who: int, content, guide: str = "", lead: dict | No
     except (KeyError, IndexError, TypeError):
         log.warning("Hermes gave no answer: %s", str(got)[:300])
         return ""
+
+
+def clean(heard: str) -> str:
+    """A transcript without the speech model's sound marks — "[musiqa]", "(kulgi)", "[voz kechish]": they are not the
+    customer's words, and the model that answers takes them for words."""
+    import re
+
+    text = re.sub(r"\[[^\[\]\n]{1,40}\]|\((?:[^()\n]{1,30})\)", " ", heard)
+    return " ".join(text.split())
 
 
 def transcribe(path: Path) -> str:
@@ -191,7 +230,7 @@ def transcribe(path: Path) -> str:
                                           "Content-Type": f"multipart/form-data; boundary={boundary}"})
     try:
         with urllib.request.urlopen(req, timeout=120) as r:      # noqa: S310
-            return str(json.loads(r.read() or b"{}").get("text") or "").strip()
+            return clean(str(json.loads(r.read() or b"{}").get("text") or ""))
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
         log.warning("voice not transcribed: %s", type(exc).__name__)
         return ""

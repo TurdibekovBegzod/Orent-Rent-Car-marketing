@@ -902,12 +902,14 @@ def ads_activate(args: dict, **kwargs) -> str:
     if b["expired"] and action == "activate":
         return fail("This boost was prepared more than 3 days ago — ask targetolog to prepare it again "
                     "(action discard drops the old one).")
-    if b["status"] != "prepared":
-        return fail(f"This boost is already {b['status']}.")
+    if b["status"] != "prepared" and not (action == "discard" and b["status"] == "active"):
+        return fail(f"This boost is already {b['status']}." + _live(b["payload"]))
     try:
         api.require("token", "account")
     except api.NotConnected as exc:
         return json.dumps({"success": False, "connected": False, "error": str(exc)}, ensure_ascii=False)
+    if action == "discard" and b["status"] == "active":
+        return _discard_made(boost_id, b["payload"])
     if action == "discard":
         return _discard(boost_id, b["payload"])
 
@@ -1056,6 +1058,49 @@ def _started(boost_id: str, p: dict, start: int, end: int) -> str:
                                "the ad is started. Tell them it is on: the total limit, the end time (ends_local) "
                                "and that Meta reviews it first. Never ask them to press the button again."},
                       ensure_ascii=False)
+
+
+def _live(p: dict) -> str:
+    """What the campaign of a boost is in Meta right now, for an answer that must not guess (" Its campaign … is
+    ACTIVE …"); "" when it has none or Meta does not say."""
+    cid = p.get("campaign_id")
+    if not cid:
+        return ""
+    try:
+        got = api.get(cid, fields="name,effective_status")
+    except api.ApiError:
+        return ""
+    return (f" Its campaign {cid} ({got.get('name')}) is {got.get('effective_status')} in Meta now — tell the user "
+            "exactly that; do not call ads_activate for it again.")
+
+
+def _discard_made(boost_id: str, p: dict) -> str:
+    """A boost whose campaign was made and started, then paused (ads_pause, or by hand): dropped only while it is
+    PAUSED in Meta and has spent nothing — a campaign that ran is history and is never deleted from here."""
+    cid = p.get("campaign_id")
+    if not cid:
+        store.finish(boost_id, "discarded", {})
+        return json.dumps({"success": True, "boost_id": boost_id, "status": "discarded",
+                           "note": "The plan was dropped; nothing had been made in the ad account."}, ensure_ascii=False)
+    try:
+        got = api.get(cid, fields="name,effective_status")
+        spent = api.get_all(f"{cid}/insights", pages=1, fields="spend", date_preset="maximum")
+    except api.ApiError as exc:
+        return fail(f"Meta did not say what the campaign is now ({exc}): nothing was deleted.")
+    if got.get("effective_status") != "PAUSED":
+        return fail(f"The campaign {cid} is {got.get('effective_status')} in Meta, not paused: pause it first "
+                    "(ads_pause) if the user wants it gone. Nothing was deleted.")
+    if any(float(r.get("spend") or 0) > 0 for r in spent):
+        return fail(f"The campaign {cid} has already spent money: it stays in the account as history, paused, and "
+                    "spends nothing more. Nothing was deleted.")
+    left = _cleanup(p)
+    if p.get("form_id"):
+        creative.archive_form(api.settings()["page"], p["form_id"])
+    store.finish(boost_id, "discarded", {"cleanup_errors": left, "was": "active"})
+    store.log_action("discard", cid, {"boost_id": boost_id, "was": "active, paused, no spend"})
+    return json.dumps({"success": True, "boost_id": boost_id, "status": "discarded",
+                       "note": "The paused campaign that never spent was deleted." if not left else
+                       f"Marked discarded; delete by hand in Ads Manager: {'; '.join(left)}"}, ensure_ascii=False)
 
 
 def _discard(boost_id: str, p: dict) -> str:

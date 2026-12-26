@@ -112,6 +112,14 @@ SSH with its own deploy key (GitHub → Settings → Deploy keys).
   account's state. `ads_report` has `breakdown: "hour"` (when the ads bring people); the content plan carries the
   holidays and seasons of Uzbekistan, an offer proposed for each occasion (never promised before the owner's yes)
   and the hours an advertised item's ad runs.
+  The seller's rules of that day: a video sent without a word is not opened (it asks what it is for; the customer's
+  next words open it); cars are told by name and price, the rest when asked; the pledge is "zalog"; the firm's phone
+  once; the lead and what it cannot promise are never spoken of. **Its memory of a long conversation**
+  (`instagram/tga_lead.memory`, `ChatMemory`, sealed): every 20 messages the panel says the notes are due
+  (`memory_due` in the lead's answer), the AI rewrites them from its transcript (`support/hermes.remember`), the
+  panel keeps them and the Hermes transcript begins anew with the notes and the last 20 messages. `ads_report` marks
+  a campaign whose days are over ENDED; `ads_activate` `discard` also deletes a campaign that was made, is paused
+  and never spent.
 - The analitik's sections are skills in `skills/analitik/<section>/`; a new section = a new skill + a row in its SOUL's
   "Your sections" table + a line in Marketolog's "the analitik's sections" list. It reads the ad account only through
   `ads_report` (toolset `ads_read`); pausing and boosts stay with the targetolog.

@@ -315,6 +315,24 @@ def ads_report(args: dict, **kwargs) -> str:
         adset = adsets.get(row_id) if level == "adset" else adsets.get((ads.get(row_id) or {}).get("adset_id"))
         return (adset or {}).get("optimization_goal")
 
+    def over(oid: str, obj: dict) -> bool:
+        """Switched on in Meta, but its days are over: Meta keeps ACTIVE on a campaign whose ad sets all ended."""
+        if obj.get("effective_status") != "ACTIVE":
+            return False
+        now = datetime.now().astimezone()
+        def past(text) -> bool:
+            try:
+                return datetime.strptime(str(text), "%Y-%m-%dT%H:%M:%S%z") <= now
+            except (TypeError, ValueError):
+                return False
+        if level == "campaign":
+            if past(obj.get("stop_time")):
+                return True
+            sets = [a for a in adsets.values() if a.get("campaign_id") == oid and a.get("effective_status") == "ACTIVE"]
+            return bool(sets) and all(past(a.get("end_time")) for a in sets)
+        adset = obj if level == "adset" else adsets.get(obj.get("adset_id")) or {}
+        return past(adset.get("end_time"))
+
     key = {"campaign": "campaign_id", "adset": "adset_id", "ad": "ad_id"}[level]
     objects = {"campaign": campaigns, "adset": adsets, "ad": ads}[level]
     now_by_id = {r.get(key): r for r in rows_now}
@@ -322,7 +340,7 @@ def ads_report(args: dict, **kwargs) -> str:
     wanted = set(now_by_id)
     for oid, obj in objects.items():
         in_scope = not ids or obj.get("campaign_id", oid) in ids
-        if in_scope and (obj.get("effective_status") in LIVE or args.get("include_paused")):
+        if in_scope and ((obj.get("effective_status") in LIVE and not over(oid, obj)) or args.get("include_paused")):
             wanted.add(oid)
 
     rows = []
@@ -334,6 +352,8 @@ def ads_report(args: dict, **kwargs) -> str:
         adset = adsets.get(oid) if level == "adset" else adsets.get(obj.get("adset_id")) if level == "ad" else None
         learning = ((adset or {}).get("learning_stage_info") or {}).get("status")
         status = obj.get("effective_status")
+        if over(oid, obj):                       # never reported as running: nothing of it is shown any more
+            status = "ENDED"
         row = {"id": oid, "name": obj.get("name") or ins.get(f"{level}_name"), "status": status,
                "goal": goal or (", ".join(sorted(g for g in goals_by_campaign.get(oid, []) if g)) or None),
                "objective": (campaigns.get(obj.get("campaign_id", oid)) or {}).get("objective") or ins.get("objective"),

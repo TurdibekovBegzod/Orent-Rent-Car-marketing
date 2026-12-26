@@ -34,8 +34,9 @@ from .models import Contact, Message, SellerSkipped, SellerState, SellerTester
 WAITS = (1, 120)                            # the seconds the panel may set before an answer
 WHO = re.compile(r"@?([A-Za-z0-9._]{1,64})")
 PAUSE = timedelta(minutes=30)               # staff wrote: the seller is silent this long, and gives them this long to answer
-MISSED = 40                                 # the conversation's last messages the seller is shown before it answers
-                                            # (the owner, 2026-12-26: it talks by the last 40)
+MISSED = 20                                 # the conversation's last messages the seller is shown when its transcript
+                                            # is new (the owner, 2026-12-26: its notes of the conversation, rewritten
+                                            # every 20 messages — tga_lead.memory — and the last 20 messages)
 MISSED_DAYS = 14
 MISSED_TEXT = 1500
 

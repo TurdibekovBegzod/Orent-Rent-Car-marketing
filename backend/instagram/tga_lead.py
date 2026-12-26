@@ -354,6 +354,37 @@ def _given_before(card: Dict[str, Any], was: Mapping[str, Any], c: Contact) -> N
         card["ism"] = str(was.get("ism") or "")
 
 
+ROUND = 20                 # messages of a conversation after which the AI rewrites its notes of it (the owner, 2026-12-26)
+MEMORY_MAX = 3000
+
+
+def _memory(c: Contact) -> Dict[str, Any]:
+    """{"memory": the notes kept of the conversation, "memory_due": ROUND or more messages were written since}."""
+    from .models import ChatMemory
+
+    row = ChatMemory.objects.filter(contact=c).first()
+    kept = dict(row.data or {}) if row else {}
+    since = c.messages.filter(kind="dm", pk__gt=int(kept.get("upto") or 0)).count()
+    return {"memory": str(kept.get("text") or ""), "memory_due": since >= ROUND}
+
+
+def memory(body: Mapping[str, Any]) -> Dict[str, Any]:
+    """The AI's rewritten notes of a conversation, kept: {"text"} with {"contact"} or {"telegram_id"}. They cover the
+    conversation up to its last message; the next rewrite is due ROUND messages later."""
+    from .models import ChatMemory
+
+    c = _contact(body)
+    text = str(body.get("text") or "").strip()[:MEMORY_MAX]
+    if c is None or not text:
+        return {"kept": False}
+    last = c.messages.filter(kind="dm").order_by("-pk").values_list("pk", flat=True).first() or 0
+    row = ChatMemory.objects.filter(contact=c).first() or ChatMemory(contact=c)
+    row.data = {"text": text, "upto": last, "rounds": int((row.data or {}).get("rounds") or 0) + 1 if row.pk else 1}
+    row.save()
+    logger.info("Suhbat eslatmasi yangilandi: mijoz #%s (%d belgi)", c.pk, len(text))
+    return {"kept": True}
+
+
 def lead(body: Mapping[str, Any]) -> Dict[str, Any]:
     """{"told": "sent" | "failed" | "none", "told_at", "phone", "name", "full_name", "ready", "matter", "lead", "given",
     "asked", "asked_name", "lacks"} for the answer about to be written: `name` the customer said their own name
@@ -383,7 +414,8 @@ def lead(body: Mapping[str, Any]) -> Dict[str, Any]:
         done = _settle(c, row, data, card) if card is not None else \
             {"told": data.get("told") or [], "told_at": str(data.get("told_at") or ""), "failed": True}
     theirs = sum(1 for m in messages if m.direction == Message.Direction.INBOUND)
-    return {"told": "failed" if done["failed"] else "sent" if done["told"] else "none", "told_at": done["told_at"],
+    return {**_memory(c),
+            "told": "failed" if done["failed"] else "sent" if done["told"] else "none", "told_at": done["told_at"],
             "phone": bool(card and card["telefon"]), "name": bool(card and card["ism"]),
             "full_name": bool(card and len(card["ism"].split()) >= 2),       # a name and a surname, to call them by
             "ready": bool(card and ready(card)),                             # the lead itself is the managers' and the CRM's

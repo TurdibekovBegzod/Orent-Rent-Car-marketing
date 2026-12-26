@@ -129,6 +129,17 @@ def _ask(channel: str, who: int, content: list, guide: str, lead) -> tuple:
 
 # ------------------------------------------------------------------ Telegram
 
+def _remember(channel: str, who: int, guide: str, lead) -> None:
+    """After an answer went out: when the panel says the conversation's notes are due (every 20 messages), the AI
+    rewrites them and the transcript begins anew. A failure here never costs the customer their answer."""
+    if not (lead or {}).get("memory_due"):
+        return
+    try:
+        hermes.remember(channel, who, guide, lead, {"telegram_id": who} if channel == "tg" else {"contact": who})
+    except Exception as exc:  # noqa: BLE001 — tried again with the next answer
+        log.warning("%s %s: notes not rewritten: %s", channel, who, type(exc).__name__)
+
+
 def _part(p: dict) -> dict:
     """A kept part as the model takes it: a photo lies in the inbox until then."""
     if p.get("type") != "photo":
@@ -221,6 +232,7 @@ def telegram(who: int):
         return 0
     store.reply(who, len(items), reply, items[-1]["id"])
     _photos(items)
+    _remember("tg", who, str(may.get("guide") or ""), lead)
     log.info("tg %s: answered %d message(s) in %.0f s", who, len(items), time.time() - began)
     return 0 if store.pending(who) else None
 
@@ -251,6 +263,7 @@ def instagram(who: int):
             return None
         lead = hermes.panel("POST", "lead", {"contact": who}, None, 45)
         kept["reply"], _ = _ask("ig", who, content, kept["guide"], lead)
+        kept["lead"] = {k: lead.get(k) for k in ("memory", "memory_due")} if isinstance(lead, dict) else {}
         store.keep_item(who, kept)
     got = hermes.panel("POST", "ig_answer", {
         "contact": who, "message": kept["item"]["message"], "text": kept["reply"], "model": "hermes/support",
@@ -261,4 +274,6 @@ def instagram(who: int):
         return max(1, float(got.get("seconds") or 0))
     store.drop_item(who)
     log.info("ig %s: %s in %.0f s", who, got.get("result"), time.time() - kept["began"])
+    if got.get("result") == "sent":
+        _remember("ig", who, kept["guide"], kept.get("lead"))
     return None

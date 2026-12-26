@@ -5,7 +5,11 @@ the queue. A worker (tasks.py) then takes the messages, has Hermes answer and gi
 it through Meta. While no worker runs the panel is not asked, so its page shows that nobody answers. The panel also
 names the customers staff are answering themselves whose lead card is behind: a worker has it read.
 
-Here too: a customer's messages as the model takes them (to_content). Meta's own servers only are read from."""
+Here too: a customer's messages as the model takes them (to_content). Meta's own servers only are read from.
+
+A video (a Reels, a post, a story, a clip) is looked at only when the customer says something with it or about it (the
+owner, 2026-12-26): one sent without a word is not opened — the seller asks what it is for —, and it is opened with
+the customer's next words. Opening it is four frames and its speech (hermes.watch)."""
 
 import base64
 import time
@@ -47,8 +51,12 @@ def _picture(data: bytes) -> str:
         "image/jpeg" if data.startswith(b"\xff\xd8\xff") else ""
 
 
-def part(a: dict):
-    """One attachment as a content part for the model (a video: several — its frames and what is said in it)."""
+UNSEEN = "[Mijoz {what} yubordi, yoniga hech narsa yozmadi. Video OCHILMADI — unda nima borligini bilmaysiz.]"
+
+
+def part(a: dict, watch: bool = True):
+    """One attachment as a content part for the model (a video: several — its frames and what is said in it; not
+    looked at when `watch` is false)."""
     kind, url = str(a.get("kind") or "file"), str(a.get("url") or "")
     if kind == "photo":
         data = fetch(url, hermes.MAX_PHOTO)
@@ -69,6 +77,8 @@ def part(a: dict):
         return {"type": "text", "text": f"[OVOZLI XABAR] {heard}" if heard else
                 "[OVOZLI XABAR] [matnini o'qib bo'lmadi; iltimos, yozib yuborishini so'rang]"}
     name = str(a.get("name") or "")
+    if kind == "video" and not watch:                # sent without a word: not opened, the seller asks what it is for
+        return {"type": "text", "text": UNSEEN.format(what=name or "video")}
     if kind == "video":                              # a Reels, a post's video, a story, a clip: frames and its speech
         data, seen = fetch(url, hermes.MAX_VIDEO), []
         if data:
@@ -95,9 +105,23 @@ def to_content(item: dict) -> list:
     else:                                                # a panel from before that: staff's words alone
         parts += [{"type": "text", "text": f"[Firma xodimi mijozga yozgan: {x}]"} for x in item.get("staff") or []]
     said = []
+    who = item.get("contact")
+    spoke = any(str(m.get("text") or "").strip() for m in item.get("messages") or [])
+    videos = [a for m in item.get("messages") or [] for a in m.get("attachments") or [] if a.get("kind") == "video"]
+    if spoke and not videos and who is not None:     # the words came after a video sent alone: it is opened now
+        kept = store.video(who)
+        if kept and kept.get("seen") in (None, item.get("message")):
+            got = part({"kind": "video", "name": kept.get("name"), "url": kept.get("url")})
+            said.append({"type": "text", "text": "[Mijoz oldinroq yuborgan videosi, endi ochildi:]"})
+            said += got if isinstance(got, list) else [got]
+            store.keep_video(who, {**kept, "seen": item.get("message")})      # the same batch tried again opens it again
+        elif kept:
+            store.drop_video(who)
     for m in item.get("messages") or []:
         for a in m.get("attachments") or []:
-            got = part(a)
+            got = part(a, watch=spoke)
+            if a.get("kind") == "video" and not spoke and who is not None and a.get("url"):
+                store.keep_video(who, {"url": str(a["url"]), "name": str(a.get("name") or "")})
             said += got if isinstance(got, list) else [got]
         if str(m.get("text") or "").strip():
             said.append({"type": "text", "text": str(m["text"]).strip()})

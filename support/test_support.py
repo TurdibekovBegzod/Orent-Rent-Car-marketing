@@ -416,6 +416,37 @@ class Bridge(Base):
 
 
 
+class Memory(Base):
+    """The notes of a long conversation: rewritten by the AI when the panel says they are due, kept on the panel, and
+    the transcript begun anew (hermes.remember)."""
+
+    def test_the_notes_are_rewritten_kept_and_the_transcript_begins_anew(self):
+        store.keep_session("ig-firm-5", "old-transcript")
+        asked, kept = [], []
+        notes = "Ism: Ali\nMashina: Malibu, 3 kunga\nSana: ertadan"
+        with mock.patch.object(hermes, "ask_hermes", side_effect=lambda ch, who, content, guide, lead: asked.append(
+                (content[0]["text"], lead)) or notes), \
+                mock.patch.object(hermes, "panel", side_effect=lambda m, path, body=None, *a: kept.append((path, body)) or {"ok": True}):
+            tasks._remember("ig", 5, "QOIDA", {"memory": "Ism: Ali", "memory_due": False})      # not due: nothing
+            self.assertEqual(asked, [])
+            tasks._remember("ig", 5, "QOIDA", {"memory": "Ism: Ali", "memory_due": True})
+        self.assertIn("Avvalgi eslatma:\nIsm: Ali", asked[0][0])                 # the old notes are rewritten, not lost
+        self.assertEqual(asked[0][1]["memory"], "")                              # … and not shown twice
+        self.assertEqual(kept, [("memory", {"contact": 5, "text": notes})])
+        self.assertEqual(store.session("ig-firm-5"), "")                         # a clean transcript next
+        store.keep_session("tg-firm-7", "t")
+        with mock.patch.object(hermes, "ask_hermes", return_value="?"), mock.patch.object(hermes, "panel") as panel:
+            tasks._remember("tg", 7, "", {"memory_due": True})                   # no notes came: nothing is lost
+        panel.assert_not_called()
+        self.assertEqual(store.session("tg-firm-7"), "t")
+
+    def test_the_notes_come_before_what_the_ai_is_told_of_the_lead(self):
+        line = hermes.lead_line({"told": "none", "memory": "Mashina: Malibu"})
+        self.assertTrue(line.startswith("[Suhbat eslatmasi"))
+        self.assertIn("Mashina: Malibu", line)
+        self.assertNotIn("Suhbat eslatmasi", hermes.lead_line({"told": "none", "memory": ""}))
+
+
 class Videos(unittest.TestCase):
     """A video the customer sent (a Reels, a post, a clip): frames of it and what is said in it reach the model."""
 
@@ -431,6 +462,33 @@ class Videos(unittest.TestCase):
         self.assertEqual(watch.call_args.args[1], "Reels")
         self.assertFalse(watch.call_args.args[0].exists())                    # the file is not kept
         self.assertEqual(content[1:], seen + [{"type": "text", "text": "manabuni olmoqchiman"}])
+
+    def test_a_video_sent_without_a_word_is_opened_only_when_the_customer_speaks(self):
+        """The owner: a Reels alone is not looked at — the seller asks what it is for; with the customer's next words
+        it is opened."""
+        store.r.flushdb()
+        seen = [{"type": "text", "text": "[Mijoz Reels yubordi (9 soniya). Undan 1 ta kadr:]"},
+                {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,eA=="}}]
+        alone = {"contact": 5, "message": 9, "name": "Ali", "messages": [
+            {"text": "", "attachments": [{"kind": "video", "name": "Reels", "url": "https://x.fbsbx.com/v"}]}]}
+        with mock.patch.object(instagram, "fetch") as fetch, mock.patch.object(hermes, "watch") as watch:
+            content = instagram.to_content(alone)
+        fetch.assert_not_called()
+        watch.assert_not_called()
+        self.assertIn("OCHILMADI", content[-1]["text"])
+        self.assertEqual(store.video(5)["url"], "https://x.fbsbx.com/v")
+        words = {"contact": 5, "message": 10, "name": "Ali", "messages": [{"text": "manabuni olmoqchiman", "attachments": []}]}
+        with mock.patch.object(instagram, "fetch", return_value=b"v"), mock.patch.object(hermes, "watch", return_value=seen):
+            content = instagram.to_content(words)
+            again = instagram.to_content(words)                               # the same batch tried again
+        self.assertEqual(content[1:], [{"type": "text", "text": "[Mijoz oldinroq yuborgan videosi, endi ochildi:]"}] + seen
+                         + [{"type": "text", "text": "manabuni olmoqchiman"}])
+        self.assertEqual(again, content)
+        later = {"contact": 5, "message": 11, "name": "Ali", "messages": [{"text": "rahmat", "attachments": []}]}
+        with mock.patch.object(instagram, "fetch") as fetch:
+            self.assertEqual(len(instagram.to_content(later)), 2)             # not shown a second time
+        fetch.assert_not_called()
+        self.assertIsNone(store.video(5))
 
     def test_a_video_that_cannot_be_opened_is_only_named(self):
         with mock.patch.object(instagram, "fetch", return_value=b""), mock.patch.object(hermes, "watch") as watch:

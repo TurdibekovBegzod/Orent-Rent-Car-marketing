@@ -13,7 +13,7 @@ from marketing import bitrix, openrouter, telegram
 from marketing.models import BotUser
 
 from . import tga_lead
-from .models import BitrixDeal, Contact, Message, TgaCard
+from .models import BitrixDeal, ChatMemory, Contact, Message, TgaCard
 
 KEY = "k" * 64
 
@@ -86,6 +86,30 @@ class TgaLeadTests(TestCase):
         self.said = card(shoshilinch=True, telefon="975554433", qulay_vaqt="hozir")
         self.turn("97 555 44 33")
         self.assertEqual(len(self.sent), 4)
+
+    # ------------------------------------------------------------- the notes of a long conversation
+
+    def test_the_notes_are_due_every_twenty_messages_and_come_with_the_lead(self) -> None:
+        """The owner: after 20 messages the AI rewrites its notes of the conversation; the next 20 are counted from
+        there."""
+        for n in range(19):
+            got = self.direct(f"xabar {n}")
+        self.assertEqual((got["memory"], got["memory_due"]), ("", False))
+        got = self.direct("yigirmanchi")
+        self.assertTrue(got["memory_due"])
+        c = Contact.objects.get(igsid="555")
+        notes = "Ism: Dilnoza\nMashina: Malibu, 3 kunga"
+        self.assertEqual(self.call("memory", {"contact": c.pk, "text": notes}).json()["kept"], True)
+        self.assertNotIn("Malibu", ChatMemory.objects.get(contact=c).sealed)             # sealed, like the card
+        got = self.direct("yana bitta")
+        self.assertEqual((got["memory"], got["memory_due"]), (notes, False))             # 1 message since the notes
+        for n in range(19):
+            got = self.direct(f"keyingi {n}")
+        self.assertTrue(got["memory_due"])                                               # 20 since: due again
+        self.call("memory", {"contact": c.pk, "text": notes + "\nSana: ertaga"})
+        kept = ChatMemory.objects.get(contact=c).data
+        self.assertEqual((kept["rounds"], kept["text"].splitlines()[-1]), (2, "Sana: ertaga"))
+        self.assertEqual(self.call("memory", {"contact": c.pk, "text": " "}).json()["kept"], False)   # nothing to keep
 
     # ------------------------------------------------------------- Instagram: a new lead is Bitrix24's, not Telegram's
 

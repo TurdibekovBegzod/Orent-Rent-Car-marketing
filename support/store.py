@@ -195,6 +195,22 @@ def drop_item(who: int) -> None:
     r.delete(f"item:ig:{who}")
 
 
+VIDEO_KEPT = 24 * 3600            # a video sent without a word waits this long for the customer to say what it is for
+
+
+def video(who: int):
+    """The video this customer sent without a word and that was not looked at yet: {"url", "name", "seen"}."""
+    return _json(r.get(f"video:ig:{who}"))
+
+
+def keep_video(who: int, value: dict) -> None:
+    r.set(f"video:ig:{who}", json.dumps(value), ex=VIDEO_KEPT)
+
+
+def drop_video(who: int) -> None:
+    r.delete(f"video:ig:{who}")
+
+
 # ------------------------------------------------------------------ failures, sessions, a person from the firm, limits
 
 def failed(channel: str, who: int) -> int:
@@ -216,6 +232,11 @@ def session(key: str) -> str:
 
 def keep_session(key: str, value: str) -> None:
     r.set(f"session:{key}", value, ex=SESSION_IDLE)
+
+
+def drop_session(key: str) -> None:
+    """The conversation starts on a clean transcript next time (its notes and last messages come with it)."""
+    r.delete(f"session:{key}")
 
 
 def human(chat: int) -> bool:

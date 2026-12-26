@@ -369,7 +369,7 @@ def search(args: Mapping[str, Any]) -> Dict[str, Any]:
     asked = {k: v for k, v in (("rang", colour), ("yoqilgi", fuel), ("orindiq", seats), ("klass", klass), ("nom", " ".join(words + ([f"{series} klass"] if series else []))), ("narx_dan", low), ("narx_gacha", high)) if v}
     if found:
         return {"holat": "TOPILDI", "soni": len(found), "mashinalar": found[:SHOWN], "sorov": asked,
-                "izoh": ("Narxlar bir kunga, so'mda; garov alohida. Faqat shu ro'yxatdagini ayt. Bo'sh-bo'shmasligini "
+                "izoh": ("Narxlar bir kunga, so'mda; garov (mijozga «zalog» deb aytiladi) alohida. Faqat shu ro'yxatdagini ayt. Bo'sh-bo'shmasligini "
                          "menejer tasdiqlaydi: «bo'sh» dema."
                          + (f" Jami {len(found)} ta model, bu yerda {'shu summaga eng yaqin' if high and not low else 'eng arzon'} {SHOWN} tasi: mijoz aniqroq aytsa, qayta qidir."
                             if len(found) > SHOWN else ""))}

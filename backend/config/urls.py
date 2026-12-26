@@ -42,7 +42,7 @@ urlpatterns = [
     # the firm's own Telegram account through Hermes' support bridge (instagram/tga.py): Marketing → Messages
     path("api/hermes/tga/outbox", marketing_views.hermes_tga_outbox, name="hermes-tga-outbox"),
     path("api/hermes/tga/ig_next", marketing_views.hermes_tga_outbox, {"name": "ig_next"}, name="hermes-ig-next"),
-    re_path(r"^api/hermes/tga/(?P<action>message|begin|lead|tool|answer|staff|sent|ig_take|ig_answer)$", marketing_views.hermes_tga, name="hermes-tga"),
+    re_path(r"^api/hermes/tga/(?P<action>message|begin|lead|tool|memory|answer|staff|sent|ig_take|ig_answer)$", marketing_views.hermes_tga, name="hermes-tga"),
     re_path(r"^api/people/(?P<action>\w+)$", marketing_views.bot_users_action, name="people-action"),
     # the panel was at /panel/ before it became the home page: old links and bookmarks still arrive
     path("panel/", RedirectView.as_view(url=f"{settings.PANEL_PREFIX}/", query_string=True, permanent=True)),

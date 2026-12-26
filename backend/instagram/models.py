@@ -163,6 +163,22 @@ class TgaCard(Sealed):
         return f"Karta #{self.pk}"
 
 
+class ChatMemory(Sealed):
+    """What the AI keeps of a long conversation (instagram/tga_lead.py memory), sealed: {text: the notes — only the
+    details worth keeping —, upto: the last message they cover, rounds: how many times they were rewritten}. Every
+    ROUND messages the AI rewrites them and starts on a clean transcript with the notes and the last messages."""
+
+    contact = models.OneToOneField(Contact, on_delete=models.CASCADE, related_name="memory", verbose_name="mijoz")
+    updated_at = models.DateTimeField("yangilangan", auto_now=True)
+
+    class Meta:
+        verbose_name = "Suhbat eslatmasi"
+        verbose_name_plural = "Suhbat eslatmalari"
+
+    def __str__(self) -> str:
+        return f"Eslatma #{self.pk}"
+
+
 class BitrixDeal(models.Model):
     """A new lead on its way to Bitrix24 (instagram/bitrix_leads.py): a form's or a conversation's, one deal each."""
 

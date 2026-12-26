@@ -488,7 +488,7 @@ def _tga(name: str):
     """instagram/tga.py's handler by name (imported here: instagram imports this module)."""
     from instagram import ig_ai, tga, tga_lead
 
-    return getattr({"lead": tga_lead, "tool": tga_lead, "ig_next": ig_ai, "ig_take": ig_ai,
+    return getattr({"lead": tga_lead, "tool": tga_lead, "memory": tga_lead, "ig_next": ig_ai, "ig_take": ig_ai,
                     "ig_answer": ig_ai}.get(name, tga), name)
 
 
@@ -498,7 +498,7 @@ def hermes_tga(request: HttpRequest, action: str) -> JsonResponse:
     """The firm's Telegram account (Hermes' support bridge): message, begin, answer, staff, sent
     (instagram/tga.py), lead, tool (instagram/tga_lead.py); Instagram Direct through the same profile: ig_take, ig_answer
     (instagram/ig_ai.py)."""
-    if action not in ("message", "begin", "lead", "tool", "answer", "staff", "sent", "ig_take", "ig_answer"):
+    if action not in ("message", "begin", "lead", "tool", "memory", "answer", "staff", "sent", "ig_take", "ig_answer"):
         return JsonResponse({"ok": False}, status=404)
     return _from_hermes(request, _tga(action))
 
