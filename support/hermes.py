@@ -111,7 +111,9 @@ def lead_line(lead: dict | None) -> str:
         out += (f"\n[Tizim: mijozning {' va '.join(want)} yo'q: ularsiz menejer bog'lana olmaydi va murojaat yozilmaydi. "
                 + ("Avval ham so'ralgan: bu javobda so'rama; mijoz sana aytsa, bron qilmoqchi bo'lsa yoki narxga rozi bo'lsa, "
                    "bitta qisqa jumlada qayta so'ra." if again else
-                   f"Avval savoliga javob ber, keyin bitta qisqa jumlada so'ra: bog'lanish uchun {short}ni yozib qoldirsin.")
+                   f"Tartib: avval mashina, keyin mijozning yoshi va haydovchilik staji, u tanlagan mashinaga mos "
+                   f"kelishi (yoki haydovchi bilan olishi). Shu aniq bo'lmaguncha {short}ni SO'RAMA. Mos kelgani aniq "
+                   f"bo'lgach, bitta qisqa jumlada so'ra: bog'lanish uchun {short}ni yozib qoldirsin.")
                 + (f" Olmaguningcha {NO_PROMISE}." if not phone else "") + "]")
     elif not phone and "matter" in lead and lead.get("lead") is not False:
         out += f"\n[Tizim: mijozning telefon raqami hali yo'q: uni olmaguningcha {NO_PROMISE}.]"

@@ -176,6 +176,16 @@ def block(since: date, until: date, before: Tuple[date, date], ads: Optional[Map
 
 # ------------------------------------------------------------------ the cars that stand idle
 
+DRIVEN_DAYS = 10            # a car with no rental that moved on this many of the last 30 days is in use, not standing
+DRIVEN_KM = 500             # … or drove this far in them
+
+
+def _driven(c: Mapping[str, Any]) -> bool:
+    """No rental is written for it, but its GPS tracker shows it driving: used without a rental (a staff car, a long
+    rental kept elsewhere, a rental not entered) — not a car to advertise."""
+    return int(c.get("moved_days_30d") or 0) >= DRIVEN_DAYS or int(c.get("km_30d") or 0) >= DRIVEN_KM
+
+
 def idle(min_days: int = 7) -> Optional[Dict[str, Any]]:
     """The working fleet's cars that are not out on a rental and whose last one ended `min_days` ago or more (or never
     was), a row for each model, the longest-standing first — for "which car to advertise". None: no snapshot here.
@@ -191,7 +201,7 @@ def idle(min_days: int = 7) -> Optional[Dict[str, Any]]:
         m = models.setdefault(key, {"make": c.get("make"), "model": c.get("model"), "class": c.get("class"),
                                     "daily_rate": c.get("daily_rate"), "cars": 0, "rented_now": 0, "idle": 0,
                                     "never_rented": 0, "longest_idle_days": 0, "idle_days": [], "booked_ahead": 0,
-                                    "rentals_30d": 0, "colors": []})
+                                    "rentals_30d": 0, "colors": [], "driven_without_rental": [], "no_tracker": 0})
         m["cars"] += 1
         m["rentals_30d"] += int(c.get("rentals_30d") or 0)
         if c.get("rented"):
@@ -200,7 +210,12 @@ def idle(min_days: int = 7) -> Optional[Dict[str, Any]]:
         days = c.get("idle_days")
         if days is not None and days < min_days:
             continue
+        if _driven(c):                               # no rental written, yet it drives: not standing
+            m["driven_without_rental"].append({"no_rental_days": days, "km_30d": c.get("km_30d"),
+                                               "moved_days_30d": c.get("moved_days_30d")})
+            continue
         m["idle"] += 1
+        m["no_tracker"] += 1 if c.get("km_30d") is None else 0
         m["booked_ahead"] += 1 if c.get("booked_ahead") else 0
         if days is None:
             m["never_rented"] += 1
@@ -209,11 +224,16 @@ def idle(min_days: int = 7) -> Optional[Dict[str, Any]]:
             m["longest_idle_days"] = max(m["longest_idle_days"], int(days))
         if c.get("color") and c["color"] not in m["colors"]:
             m["colors"].append(c["color"])
+    used = [{"make": m["make"], "model": m["model"], "class": m["class"], "cars": m["driven_without_rental"]}
+            for m in models.values() if m["driven_without_rental"]]
     rows = [m for m in models.values() if m["idle"]]
     for m in rows:
         m["idle_days"] = sorted(m["idle_days"], reverse=True)[:8]
         m["all_idle"] = m["idle"] == m["cars"]
+        m["driven_without_rental"] = len(m["driven_without_rental"])
     rows.sort(key=lambda m: (-m["longest_idle_days"], -m["idle"]))
     out_now = sum(1 for c in fleet if c.get("rented"))
     return {"min_days": min_days, "fleet": len(fleet), "rented_now": out_now,
-            "idle_cars": sum(m["idle"] for m in rows), "models": rows[:40], "read_at": snapshot.get("at")}
+            "idle_cars": sum(m["idle"] for m in rows), "models": rows[:40],
+            "driven_without_rental": {"cars": sum(len(u["cars"]) for u in used), "models": used},
+            "read_at": snapshot.get("at")}

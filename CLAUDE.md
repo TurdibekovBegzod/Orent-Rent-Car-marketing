@@ -120,6 +120,12 @@ SSH with its own deploy key (GitHub → Settings → Deploy keys).
   panel keeps them and the Hermes transcript begins anew with the notes and the last 20 messages. `ads_report` marks
   a campaign whose days are over ENDED; `ads_activate` `discard` also deletes a campaign that was made, is paused
   and never spent.
+  **The seller's order of a sale** (SOUL "The order of a sale"): the cars (name and price) while the customer only
+  looks; when they clearly choose one — that car's age and experience rule and theirs, asked once; they fit → the
+  dates; they do not → what they may drive and the same car with a driver; only then the name and the phone, and the
+  lead. A car **stands idle** only when it has no rental and its GPS tracker shows it standing: one with no rental
+  that drives (10 days moving or 500 km in the last 30) is "driven without a rental" — reported apart, never advised
+  for an ad (`sales.idle`, `deploy/sales-snapshot.py` reads `gps_daily`).
 - The analitik's sections are skills in `skills/analitik/<section>/`; a new section = a new skill + a row in its SOUL's
   "Your sections" table + a line in Marketolog's "the analitik's sections" list. It reads the ad account only through
   `ads_report` (toolset `ads_read`); pausing and boosts stay with the targetolog.

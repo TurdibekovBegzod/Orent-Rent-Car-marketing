@@ -134,7 +134,10 @@ class IdleTests(SimpleTestCase):
             "make": "Chevrolet", "model": model, "class": "Komfort", "color": "oq", "year": 2024, "daily_rate": rate,
             "rented": rented, "booked_ahead": ahead, "idle_days": days, "rentals_30d": 0 if days and days > 30 else 2}
         fleet = [car("Gentra", False, 150), car("Gentra", False, 66), car("Gentra", True, 0), car("Gentra", False, 2),
-                 car("Monza", False, 109), car("Onix", True, 0), car("Urus", False, None, 25_000_000)]
+                 car("Monza", False, 109), car("Onix", True, 0), car("Urus", False, None, 25_000_000),
+                 # no rental for 90 days, yet its tracker shows it driving 28 days of 30: in use, not standing
+                 {**car("Cobalt", False, 90), "km_30d": 1865, "moved_days_30d": 28},
+                 {**car("Equinox", False, 48), "km_30d": 21, "moved_days_30d": 0}]
         folder = tempfile.mkdtemp()
         path = os.path.join(folder, "sales.json")
         with open(path, "w", encoding="utf-8") as f:
@@ -143,9 +146,13 @@ class IdleTests(SimpleTestCase):
         with override_settings(ORIENT_SALES_FILE=path):
             got = sales.idle(7)
             month = sales.idle(100)
-        self.assertEqual((got["fleet"], got["rented_now"], got["idle_cars"]), (7, 2, 4))
+        self.assertEqual((got["fleet"], got["rented_now"], got["idle_cars"]), (9, 2, 5))
+        self.assertNotIn("Cobalt", {m["model"] for m in got["models"]})                      # driven: not idle
+        self.assertEqual(got["driven_without_rental"]["cars"], 1)
+        self.assertEqual(got["driven_without_rental"]["models"][0]["cars"],
+                         [{"no_rental_days": 90, "km_30d": 1865, "moved_days_30d": 28}])
         rows = {m["model"]: m for m in got["models"]}
-        self.assertEqual([m["model"] for m in got["models"]], ["Gentra", "Monza", "Urus"])       # the longest first
+        self.assertEqual([m["model"] for m in got["models"]], ["Gentra", "Monza", "Equinox", "Urus"])   # the longest first
         self.assertEqual((rows["Gentra"]["cars"], rows["Gentra"]["idle"], rows["Gentra"]["rented_now"],
                           rows["Gentra"]["idle_days"], rows["Gentra"]["all_idle"]), (4, 2, 1, [150, 66], False))
         self.assertEqual((rows["Urus"]["never_rented"], rows["Monza"]["all_idle"]), (1, True))

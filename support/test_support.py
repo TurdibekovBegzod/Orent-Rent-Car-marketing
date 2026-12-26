@@ -235,7 +235,7 @@ class LeadLine(unittest.TestCase):
         self.assertIn(f"hali yo'q: uni olmaguningcha {hermes.NO_PROMISE}", said)
         said = hermes.lead_line({**self.NEW, "matter": True})                   # a car, a class or a date was named
         self.assertIn("mijozning ismi (o'zi yozgani; profildagi nom hisobga olinmaydi) va telefon raqami yo'q", said)
-        self.assertIn("Avval savoliga javob ber, keyin bitta qisqa jumlada so'ra: bog'lanish uchun ismi va telefon raqamini yozib qoldirsin", said)
+        self.assertIn("Shu aniq bo'lmaguncha ismi va telefon raqamini SO'RAMA. Mos kelgani aniq bo'lgach, bitta qisqa jumlada so'ra: bog'lanish uchun ismi va telefon raqamini yozib qoldirsin", said)
         self.assertIn(f"Olmaguningcha {hermes.NO_PROMISE}", said)
         said = hermes.lead_line({**self.NEW, "matter": True, "asked": 3, "asked_name": 1})
         self.assertIn("Avval ham so'ralgan: bu javobda so'rama", said)          # not in every answer

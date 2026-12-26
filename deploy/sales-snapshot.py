@@ -15,8 +15,9 @@ a seller: the phones are compared here and only that word is written. And of the
 funnel: the day each was written, its kind ("form" / "instagram") and its stage there (new, contacted, offer, booked,
 won, lost) — again no name, phone or note. And the working fleet for "which car stands idle": of each car in work its
 make, model, class, colour, year and daily price, whether it is out on a rental now, whether one is booked ahead, how
-many days ago its last rental ended and how many rentals it had in the last 30 days — never a plate, an id, an owner or
-where it stands. Rentals brought in from the old sheet carry no channel and are left
+many days ago its last rental ended, how many rentals it had in the last 30 days, and what its GPS tracker says of
+those 30 days — the kilometres driven and on how many days it moved (a car with no rental that drives every day is not
+standing: it is used without a rental written) — never a plate, an id, an owner or where it stands. Rentals brought in from the old sheet carry no channel and are left
 out. The file is written whole and then moved into place. Standard library only.
 """
 
@@ -96,9 +97,13 @@ def read(db_path: str) -> dict:
             " (SELECT COUNT(*) FROM bookings b WHERE b.car_id = c.id AND b.status = 'active'), "
             " (SELECT COUNT(*) FROM bookings b WHERE b.car_id = c.id AND b.status = 'confirmed' AND b.start_at > :now), "
             " (SELECT COUNT(*) FROM bookings b WHERE b.car_id = c.id AND b.status IN ('completed', 'active') "
-            "   AND b.start_at >= :month) "
+            "   AND b.start_at >= :month), "
+            " (SELECT ROUND(SUM(MAX(g.end_km - g.start_km, 0))) FROM gps_daily g JOIN gps_units u ON u.unit_id = g.unit_id "
+            "   WHERE u.car_id = c.id AND g.day >= :day), "
+            " (SELECT COUNT(*) FROM gps_daily g JOIN gps_units u ON u.unit_id = g.unit_id "
+            "   WHERE u.car_id = c.id AND g.day >= :day AND g.end_km - g.start_km > 20) "
             "FROM cars c WHERE c.archived = 0 AND c.status = 'active' ORDER BY c.make, c.model",
-            {"now": _local(0), "month": _local(-30)}).fetchall()
+            {"now": _local(0), "month": _local(-30), "day": _local(-30)[:10]}).fetchall()
         rate = con.execute("SELECT usd_rate FROM payments WHERE usd_rate IS NOT NULL AND voided_at IS NULL "
                            "ORDER BY paid_at DESC LIMIT 1").fetchone()
     finally:
@@ -110,11 +115,13 @@ def read(db_path: str) -> dict:
         sales.append({"day": _day(made), "total": round(float(total or 0)), "status": str(status or ""),
                       "channel": str(channel or ""), "lead": lead})
     fleet = []
-    for make, model, klass, color, year, price, last, out, ahead, month in cars:
+    for make, model, klass, color, year, price, last, out, ahead, month, km, moved in cars:
         fleet.append({"make": str(make or "").strip(), "model": str(model or "").strip(), "class": str(klass or ""),
                       "color": str(color or ""), "year": year, "daily_rate": round(float(price or 0)),
                       "rented": bool(out), "booked_ahead": bool(ahead), "idle_days": _since(last),
-                      "rentals_30d": int(month or 0)})
+                      "rentals_30d": int(month or 0),
+                      # the tracker's 30 days: None when it has no tracker or no record of them
+                      "km_30d": int(km) if km is not None else None, "moved_days_30d": int(moved or 0)})
     return {"at": time.time(), "usd_rate": float(rate[0]) if rate and rate[0] else None, "sales": sales,
             "requests": requests, "fleet": fleet}
 

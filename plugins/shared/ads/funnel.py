@@ -55,7 +55,13 @@ HOW_IDLE = ("One row per model, the longest-standing first. cars = how many of t
             "car of the model stands; booked_ahead = idle cars with a rental booked ahead; rentals_30d = the "
             "model's rentals in the last 30 days; daily_rate is so'm a day. Only the operations centre's rentals "
             "are known: a car kept back, lent another way or under repair without its status changed still reads "
-            "as idle — say so. Never state money lost; idle days x daily price is at most what it could have earned.")
+            "as idle — say so. Never state money lost; idle days x daily price is at most what it could have earned. "
+            "A car counts as idle only when it has no rental AND its GPS tracker shows it standing. "
+            "`driven_without_rental` lists the cars that have no rental written for min_days or more but drive (10 "
+            "or more days moving, or 500 km and more, in the last 30 days: km_30d, moved_days_30d): they are in use "
+            "without a rental in the system — NOT idle, never advised for an ad; report them apart, as cars whose "
+            "use the owner should check. no_tracker = idle cars with no tracker data (their standing is by rentals "
+            "alone).")
 
 
 HOW = ("Only what is known to be the ads' is counted, found by #target: '#target #instagram' = the customer wrote in "

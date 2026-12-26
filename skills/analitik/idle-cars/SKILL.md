@@ -27,6 +27,14 @@ One call. `idle_cars()` is cars idle 7 days or more; `min_days: 30` for "a month
 
 `cars` of the model work in the fleet; `rented_now` are out; `idle` stand `min_days` or more; `idle_days` are the days since each idle car's last rental ended; `never_rented` had none at all; `all_idle` — every car of the model stands; `rentals_30d` — the model's rentals in the last 30 days; `daily_rate` is so'm a day.
 
+## Standing or driven — the tracker decides
+
+A car is **idle** only when no rental is written for it **and** its GPS tracker shows it standing. `driven_without_rental` (top level, and a count on each model) are the cars with no rental for `min_days` or more that nevertheless **drive** — 10 or more days moving or 500 km and more in the last 30 days (`km_30d`, `moved_days_30d`). They are in use without a rental in the system — a staff car, a long rental kept elsewhere, a rental nobody entered. They are **not idle**: never count them among the standing cars, never advise them for an ad. Report them in their own short block — **"Ijarasiz yuryapti"**: the model, how many days without a rental, the kilometres and moving days of the last 30 — with one line that the owner should check what they are used for. `no_tracker` idle cars are standing by the rentals alone: say so for those.
+
+## Say the numbers exactly
+
+"N tadan M tasi" — the model's cars first, the standing ones second ("5 tadan 3 tasi"), never the other way round. A number of days is said of the cars it is true of: "2 tasi 70+ kun (75 va 70), bittasi 14 kun" — never "3 tasi 70+ kun" when one of them is 14. "All cars of the model stand N+ days" only when the shortest of them is N or more. A count of models is called models, a count of cars cars.
+
 ## What to advise — the order
 
 1. **Every car of the model stands** (`all_idle`) and long: the first to advertise — nobody is taking the model at all.
